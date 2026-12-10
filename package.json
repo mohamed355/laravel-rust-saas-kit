@@ -16,7 +16,7 @@
         "test:e2e": "playwright test"
     },
     "dependencies": {
-        "@inertiajs/react": "^3.8.0",
+        "@inertiajs/react": "^3.11.0",
         "@inertiajs/vite": "^3.8.0",
         "@laravel/echo-react": "^2.6.3",
         "@tailwindcss/vite": "^4.3.5",
