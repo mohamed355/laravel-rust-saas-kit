@@ -1,8 +1,8 @@
 //! Add encrypted TOTP credentials and one-time recovery codes. Forward-only migration.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("users", |table| {
             table.text("mfa_secret_encrypted").nullable();

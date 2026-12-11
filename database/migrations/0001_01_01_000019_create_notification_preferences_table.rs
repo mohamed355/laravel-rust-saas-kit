@@ -1,8 +1,8 @@
 //! Migration: 01 01 000019 create notification preferences table. Forward-only; never edit after release.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("app_notifications", |table| {
             table.string("category").default("operational");

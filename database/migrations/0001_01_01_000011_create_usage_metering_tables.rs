@@ -1,8 +1,8 @@
 //! Migration: 01 01 000011 create usage metering tables. Forward-only; never edit after release.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("usage_records", |table| {
             table.id();

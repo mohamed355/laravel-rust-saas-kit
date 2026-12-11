@@ -1,9 +1,9 @@
 //! Replace retained provider payloads with SHA-256 digests. Forward-only migration.
 
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 use sha2::{Digest, Sha256};
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("incoming_webhook_events", |table| {
             table.string("payload_hash").nullable();

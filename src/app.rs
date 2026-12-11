@@ -5,10 +5,12 @@ use crate::http::middleware::{HandleInertiaRequests, require_mfa, security_heade
 use crate::models::User;
 use crate::routes;
 
+laravel::db::migrations!(fn kit_migrations = "database/migrations");
+
 /// Configure.
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_migrations(kit_migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

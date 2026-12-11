@@ -1,8 +1,8 @@
 //! Migration: 01 01 000020 create ai tables. Forward-only; never edit after release.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("ai_provider_configs", |table| {
             table.id();

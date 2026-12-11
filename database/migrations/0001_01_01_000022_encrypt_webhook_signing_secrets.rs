@@ -1,8 +1,8 @@
 //! Encrypt existing webhook signing secrets at rest. Forward-only migration.
 
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("webhook_endpoints", |table| {
             table.text("secret_encrypted").nullable();
