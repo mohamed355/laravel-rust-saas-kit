@@ -166,11 +166,17 @@ test('privacy center exports data and withdraws a deletion request', async ({ pa
     const secret = await enrollMfa(page);
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
-    // The export carries every data set and no credential.
+    // The export carries every data set and no credential. A queue worker
+    // writes it, so the page is reloaded until it is ready.
     await page.goto(BASE + '/profile/privacy');
     await page.getByRole('button', { name: 'Request export' }).click();
+    const downloadLink = page.getByRole('link', { name: 'Download (JSON)' });
+    await expect(async () => {
+        await page.reload();
+        await expect(downloadLink).toBeVisible();
+    }).toPass({ timeout: 30_000 });
     const downloaded = page.waitForEvent('download');
-    await page.getByRole('link', { name: 'Download (JSON)' }).click();
+    await downloadLink.click();
     const download = await downloaded;
     expect(download.suggestedFilename()).toBe('export.json');
     const body = readFileSync((await download.path())!, 'utf8');
