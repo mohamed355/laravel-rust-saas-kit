@@ -26,6 +26,7 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 
 ### Fixed
 - Deleting an organization, or erasing an account that owns one alone, now deletes the stored files with their blobs. Only the rows went before, and the blobs stayed on the disk.
+- A debug build needs a little more stack for a request than the 2 MiB that threads get by default (about 100 KB for each middleware layer, about 900 KB more to start a workflow), which stopped `tests/auth.rs` on CI. `.cargo/config.toml` now sets `RUST_MIN_STACK` to 8 MiB for `cargo test` and `cargo run`, so the development server and the queue worker of `npm run dev` get the same room. A `RUST_MIN_STACK` you export yourself still wins.
 
 ### Security
 - Require `serde_json 1.0.157` (fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659) and refresh four yanked lockfile entries (`ecdsa 0.17.1`; `serde`, `serde_core` and `serde_derive` 1.0.230`).
