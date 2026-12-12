@@ -263,6 +263,8 @@ async fn an_export_file_that_cannot_be_removed_keeps_the_account_until_a_retry(
 ) -> laravel::Result<()> {
     let _ = &app;
     let _disk = storage::fake("local")?;
+    let _workflows = workflow::fake();
+    let _mail = mail::fake();
     let user = User::factory().create().await?;
     let user_id = user.id;
     // A directory stands where the export file is, so the disk cannot remove it as a file.
@@ -275,7 +277,13 @@ async fn an_export_file_that_cannot_be_removed_keeps_the_account_until_a_retry(
     })
     .await?;
 
-    assert!(account_deletion::erase(user_id).await.is_err());
+    account_deletion::request(&user).await?;
+    let requested_at = User::find_or_fail(user_id)
+        .await?
+        .deletion_requested_at
+        .expect("requested");
+
+    assert!(account_deletion::erase(user_id, requested_at).await.is_err());
     assert!(
         User::find(user_id).await?.is_some(),
         "the account left before its export file"
@@ -286,7 +294,7 @@ async fn an_export_file_that_cannot_be_removed_keeps_the_account_until_a_retry(
     );
 
     storage::delete_directory(&path).await?;
-    account_deletion::erase(user_id).await?;
+    account_deletion::erase(user_id, requested_at).await?;
     assert!(User::find(user_id).await?.is_none());
 
     Ok(())
@@ -463,6 +471,63 @@ async fn a_run_leaves_a_withdrawn_or_replaced_request_alone(app: Application) ->
     assert_eq!(erasure_after_grace(&app, user_id, first).await, Status::Completed);
     let pending = User::find_or_fail(user_id).await?;
     assert_eq!(pending.deletion_requested_at, Some(second));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_retry_after_the_confirmation_still_leaves_a_withdrawn_request_alone(
+    app: Application,
+) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let _workflows = workflow::fake();
+    let _mail = mail::fake();
+    let user = User::factory().create().await?;
+    let user_id = user.id;
+    // A directory stands where the export file is, so the last step fails and waits to be tried again.
+    let path = format!("privacy/exports/{user_id}/9.json");
+    storage::put(&format!("{path}/keep"), "{}").await?;
+    let export = create!(DataExport {
+        user: &user,
+        path: Some(path.clone()),
+        expires_at: laravel::now().plus(7.days()).timestamp(),
+    })
+    .await?;
+
+    account_deletion::request(&user).await?;
+    let requested_at = User::find_or_fail(user_id)
+        .await?
+        .deletion_requested_at
+        .expect("requested");
+
+    let run = app.workflow(DeleteAccount { user_id, requested_at }).await;
+    app.travel(grace_days().await.days());
+    run.advance().await;
+    run.assert_step_ran("confirm deletion still requested");
+    run.assert_retrying("erase account");
+
+    // As the blocked notice tells them to, the user withdraws the request.
+    account_deletion::cancel(&user).await?;
+    storage::delete_directory(&path).await?;
+    // The worker tries the step again once its backoff has passed.
+    app.travel(10.seconds());
+    run.advance().await;
+
+    run.assert_completed();
+    let kept = User::find(user_id)
+        .await?
+        .expect("a withdrawn request was erased when the step was tried again");
+    assert!(kept.deletion_requested_at.is_none());
+    assert!(
+        DataExport::find(export.id).await?.is_some(),
+        "the erasure ran for a withdrawn request"
+    );
+    assert!(
+        AuditLog::first_where(AuditLog::action.eq("privacy.account_erased"))
+            .await?
+            .is_none(),
+        "a withdrawn request was audited as erased"
+    );
 
     Ok(())
 }

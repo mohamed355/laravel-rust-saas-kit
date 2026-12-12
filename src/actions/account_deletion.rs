@@ -77,6 +77,20 @@ pub async fn blockers(_: &User) -> laravel::Result<Vec<String>> {
     Ok(Vec::new())
 }
 
+/// Whether the account still carries the request made at `requested_at`. The
+/// stored mark is cut to microseconds and the request's instant is not, hence
+/// `<=`; a request made later leaves a later mark and starts a run of its own.
+fn pending(user: &User, requested_at: Timestamp) -> bool {
+    user.deletion_requested_at.is_some_and(|at| at <= requested_at)
+}
+
+/// Whether the request a run serves is still pending.
+pub async fn still_requested(user_id: i64, requested_at: Timestamp) -> laravel::Result<bool> {
+    Ok(User::find(user_id)
+        .await?
+        .is_some_and(|user| pending(&user, requested_at)))
+}
+
 /// Marks the request, drops every credential, ends every session and
 /// schedules the erasure.
 pub async fn request(user: &User) -> laravel::Result<()> {
@@ -150,11 +164,18 @@ pub async fn erase_sessions(user_id: i64) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Hands over or removes everything that other people rely on. A new blocker
-/// fails the step for good, and the account stays restricted until the user
-/// withdraws the request and asks again.
+/// Hands over or removes everything that other people rely on, for the
+/// request made at `requested_at`. One withdrawn or replaced in the meantime
+/// releases nothing, whenever this runs: a step that is tried again does not
+/// run the confirmation again. A new blocker fails the step for good, and the
+/// account stays restricted until the user withdraws the request and asks
+/// again.
 #[cfg(feature = "pro")]
-pub async fn release_resources(user: &User) -> laravel::Result<()> {
+pub async fn release_resources(user: &User, requested_at: Timestamp) -> laravel::Result<()> {
+    if !pending(user, requested_at) {
+        return Ok(());
+    }
+
     let blockers = blockers(user).await?;
     if !blockers.is_empty() {
         return Err(laravel::workflow::fatal(laravel::Error::msg(format!(
@@ -177,16 +198,22 @@ pub async fn release_resources(user: &User) -> laravel::Result<()> {
 /// Hands over or removes everything that other people rely on. The
 /// Community edition keeps personal data only, all of it erased with the user.
 #[cfg(not(feature = "pro"))]
-pub async fn release_resources(_: &User) -> laravel::Result<()> {
+pub async fn release_resources(_: &User, _: Timestamp) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Erases the account. Everything happens in one transaction, so nothing an
-/// organization still needs can cascade away with the user row.
-pub async fn erase(user_id: i64) -> laravel::Result<()> {
+/// Erases the account of the request made at `requested_at`, unless it was
+/// withdrawn or replaced in the meantime. Everything happens in one
+/// transaction, so nothing an organization still needs can cascade away with
+/// the user row.
+pub async fn erase(user_id: i64, requested_at: Timestamp) -> laravel::Result<()> {
     let Some(user) = User::find(user_id).await? else {
         return Ok(());
     };
+    if !pending(&user, requested_at) {
+        return Ok(());
+    }
+
     let export_paths: Vec<String> = DataExport::query()
         .filter(DataExport::user_id.eq(user_id))
         .get()

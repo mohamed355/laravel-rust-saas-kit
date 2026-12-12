@@ -1,4 +1,5 @@
 use laravel::testing::prelude::*;
+use laravel::{mail, workflow};
 use serde_json::{Value, json};
 
 use app::actions::{account_deletion, data_export};
@@ -170,6 +171,8 @@ async fn guests_are_sent_to_the_login_page(app: Application) {
 
 #[laravel::test(app = banner_on)]
 async fn consents_are_exported_and_erased_with_the_account(app: Application) -> laravel::Result<()> {
+    let _workflows = workflow::fake();
+    let _mail = mail::fake();
     let user = User::factory().create().await?;
     let user_id = user.id;
     for purpose in [ANALYTICS, MARKETING] {
@@ -195,7 +198,12 @@ async fn consents_are_exported_and_erased_with_the_account(app: Application) -> 
         "the export carries the address hash"
     );
 
-    account_deletion::erase(user_id).await?;
+    account_deletion::request(&user).await?;
+    let requested_at = User::find_or_fail(user_id)
+        .await?
+        .deletion_requested_at
+        .expect("requested");
+    account_deletion::erase(user_id, requested_at).await?;
 
     assert!(records().await?.is_empty());
 

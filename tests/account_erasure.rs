@@ -141,10 +141,13 @@ async fn an_organization_the_user_owns_alone_is_erased_with_the_account(app: App
 #[laravel::test]
 async fn erasing_an_account_forgets_the_flags_stored_for_it(app: Application) -> laravel::Result<()> {
     let _ = &app;
+    let _workflows = workflow::fake();
+    let _mail = mail::fake();
     let user = User::factory().create().await?;
     user.features().activate(app::features::early_access).await?;
 
-    account_deletion::erase(user.id).await?;
+    account_deletion::request(&user).await?;
+    account_deletion::erase(user.id, requested_at(user.id).await?).await?;
 
     // Read in this context, which forgot the stored value along with the store.
     assert!(!user.features().active(app::features::early_access).await?);
@@ -260,6 +263,67 @@ async fn a_blocker_that_appears_during_the_grace_period_stops_the_erasure(app: A
     // The request stays pending, so the user can withdraw it and try again.
     assert!(User::find_or_fail(user_id).await?.deletion_requested_at.is_some());
     assert!(Organization::find(organization.id).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_retry_after_the_confirmation_still_leaves_a_replaced_request_alone(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let _workflows = workflow::fake();
+    let _mail = mail::fake();
+    let owner = User::factory().create().await?;
+    let user_id = owner.id;
+    let organization = tenancy::ensure_initial_organization(&owner).await?;
+    // A directory stands where an upload is, so releasing the organization fails and the step waits
+    // to be tried again.
+    let key = "tenants/solo/solo.txt";
+    storage::put(&format!("{key}/keep"), "solo").await?;
+    create!(StoredFile {
+        organization: &organization,
+        user: &owner,
+        name: "solo.txt",
+        storage_key: key,
+        size_bytes: 4,
+    })
+    .await?;
+
+    account_deletion::request(&owner).await?;
+    let first = requested_at(user_id).await?;
+
+    let run = app
+        .workflow(DeleteAccount {
+            user_id,
+            requested_at: first,
+        })
+        .await;
+    app.travel(grace_days().await.days());
+    run.advance().await;
+    run.assert_retrying("release shared resources");
+
+    // As the blocked notice tells them to: withdraw, then ask again.
+    account_deletion::cancel(&owner).await?;
+    account_deletion::request(&owner).await?;
+    let second = requested_at(user_id).await?;
+    assert!(second > first);
+
+    storage::delete_directory(key).await?;
+    // The worker tries the step again once its backoff has passed.
+    app.travel(10.seconds());
+    run.advance().await;
+
+    run.assert_completed();
+    let pending = User::find(user_id).await?.expect("the older run erased the account");
+    assert_eq!(
+        pending.deletion_requested_at,
+        Some(second),
+        "the older run erased the newer request"
+    );
+    assert!(
+        Organization::find(organization.id).await?.is_some(),
+        "the older run erased the organization"
+    );
+    app.assert_database_count("files", 1).await;
 
     Ok(())
 }
