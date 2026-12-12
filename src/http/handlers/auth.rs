@@ -7,7 +7,7 @@ use laravel::rate_limit::{self, Limit};
 use sha2::{Digest, Sha256};
 
 use crate::http::handlers::mfa::{MFA_PENDING_USER_KEY, MFA_REMEMBER_KEY};
-use crate::models::User;
+use crate::models::{LegalDocument, User};
 #[cfg(feature = "pro")]
 use crate::workflows::onboard_user::OnboardUser;
 
@@ -41,6 +41,9 @@ pub struct RegisterForm {
     #[validate(required, password, confirmed)]
     /// Hashed password (never stored or logged in plain text).
     pub password: Password,
+    #[validate(accepted)]
+    /// Acceptance of the current Terms of Service and Privacy Policy.
+    pub terms: bool,
 }
 
 #[laravel::auth::page(login)]
@@ -89,6 +92,8 @@ pub async fn register(
         password: &form.password,
     })
     .await?;
+
+    crate::actions::consents::record_legal_acceptance(&user, &LegalDocument::ALL).await?;
 
     session.regenerate()?;
     session.put(MFA_PENDING_USER_KEY, user.id);

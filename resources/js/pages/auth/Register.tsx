@@ -96,6 +96,21 @@ export default function Register() {
                                     className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
                                 />
                             </div>
+                            <div>
+                                <label htmlFor="terms" className="text-sm">
+                                    <input id="terms" name="terms" type="checkbox" required className="mr-2" />
+                                    {t(locale, 'acceptLegalPrefix')}{' '}
+                                    <Link href="/legal/terms" target="_blank" className="underline">
+                                        {t(locale, 'legalTerms')}
+                                    </Link>{' '}
+                                    {t(locale, 'acceptLegalJoin')}{' '}
+                                    <Link href="/legal/privacy" target="_blank" className="underline">
+                                        {t(locale, 'legalPrivacy')}
+                                    </Link>
+                                    .
+                                </label>
+                                {errors.terms && <p className="mt-1 text-xs text-red-600">{errors.terms}</p>}
+                            </div>
                             <button
                                 disabled={processing}
                                 className="w-full rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900"

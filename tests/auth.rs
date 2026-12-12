@@ -13,6 +13,7 @@ async fn registration_requires_mfa_enrollment_before_dashboard(app: Application)
             ("email", "ada@example.com"),
             ("password", "correct-horse-battery"),
             ("password_confirmation", "correct-horse-battery"),
+            ("terms", "on"),
         ])
         .await;
 
