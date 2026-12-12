@@ -7,18 +7,27 @@ use laravel::time::{Timestamp, ToSpan};
 use laravel::workflow::Status;
 use laravel::{mail, workflow};
 
-use app::actions::{account_deletion, notify, tenancy};
+use app::actions::{account_deletion, audit, data_export, notify, tenancy};
 use app::config::privacy::Privacy;
 use app::http::handlers::mfa::MFA_VERIFIED_KEY;
 use app::mail::privacy::DeletionBlocked;
 use app::models::{
-    AppNotification, Organization, OrganizationInvitation, OrganizationMembership, Project, StoredFile, User,
-    WebhookEndpoint,
+    AiConversation, ApiKey, AppNotification, Organization, OrganizationInvitation, OrganizationMembership, Project,
+    StoredFile, User, WebhookEndpoint,
 };
 use app::workflows::delete_account::DeleteAccount;
 
 fn verified() -> serde_json::Value {
     serde_json::json!({ MFA_VERIFIED_KEY: true })
+}
+
+/// One value of each row of an exported set, in the order the export lists them.
+fn column<'a>(set: &'a serde_json::Value, key: &str) -> Vec<&'a str> {
+    set.as_array()
+        .expect("a list")
+        .iter()
+        .map(|row| row[key].as_str().expect("a string"))
+        .collect()
 }
 
 async fn grace_days() -> i64 {
@@ -339,6 +348,81 @@ async fn the_export_includes_the_organization_sets_without_secrets(app: Applicat
         assert!(!body.contains(secret), "the export leaks `{secret}`");
     }
     mail.assert_queued::<app::mail::privacy::ExportReady>();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_export_leaves_out_organizations_the_user_no_longer_belongs_to(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let user = User::factory().create().await?;
+    let kept_owner = User::factory().create().await?;
+    let left_owner = User::factory().create().await?;
+    let kept = tenancy::ensure_initial_organization(&kept_owner).await?;
+    // The user created things there and was removed from it since.
+    let left = tenancy::ensure_initial_organization(&left_owner).await?;
+    add_member(&kept, &user, "member").await?;
+
+    for organization in [&kept, &left] {
+        create!(Project {
+            name: "Project",
+            organization_id: Some(organization.id),
+            user: &user,
+        })
+        .await?;
+        create!(StoredFile {
+            organization,
+            user: &user,
+            name: "file.txt",
+            storage_key: format!("tenants/{}/file.txt", organization.id),
+            size_bytes: 1,
+        })
+        .await?;
+        create!(WebhookEndpoint {
+            organization,
+            user: &user,
+            url: format!("https://example.com/{}/receive", organization.id),
+            secret_encrypted: &laravel::crypt::encrypt_string("whsec_test")?,
+            events: None,
+        })
+        .await?;
+        create!(ApiKey {
+            organization,
+            user: &user,
+            name: "Key",
+            token_hash: format!("hash-{}", organization.id),
+        })
+        .await?;
+        create!(AiConversation {
+            organization,
+            user: &user,
+            title: "Conversation",
+        })
+        .await?;
+        notify::notify_user(user.id, Some(organization.id), "Notice", "body").await?;
+        audit::record(Some(user.id), Some(organization.id), "did", "project", None).await?;
+    }
+    create!(Project {
+        name: "Personal",
+        user: &user
+    })
+    .await?;
+    notify::notify_user(user.id, None, "Personal notice", "body").await?;
+    audit::record(Some(user.id), None, "did", "user", None).await?;
+
+    let export = data_export::collect(&user).await?;
+
+    assert_eq!(column(&export["memberships"], "role"), ["member"]);
+    assert_eq!(column(&export["projects"], "name"), ["Project", "Personal"]);
+    assert_eq!(column(&export["files"], "name"), ["file.txt"]);
+    assert_eq!(
+        column(&export["webhook_endpoints"], "url"),
+        [format!("https://example.com/{}/receive", kept.id).as_str()]
+    );
+    assert_eq!(column(&export["api_keys"], "name"), ["Key"]);
+    assert_eq!(column(&export["ai_conversations"], "title"), ["Conversation"]);
+    assert_eq!(column(&export["notifications"], "title"), ["Notice", "Personal notice"]);
+    assert_eq!(column(&export["audit_log"], "resource_type"), ["project", "user"]);
 
     Ok(())
 }

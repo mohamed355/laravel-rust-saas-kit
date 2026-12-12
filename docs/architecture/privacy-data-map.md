@@ -21,7 +21,9 @@ operator's terms.
 
 - **Export** names the set inside the JSON the user downloads
   (`src/actions/data_export.rs`). "Not exported" means the operator answers a
-  request about it by hand.
+  request about it by hand. A row that belongs to an organization is in the
+  export only while the user is a member of that organization; a personal row
+  always is.
 - **Erasure** says what happens when an account is erased, after the grace
   period of `ACCOUNT_DELETION_GRACE_DAYS` (14). A cascading foreign key
   removes the rows with the user row. Nothing that other people rely on is

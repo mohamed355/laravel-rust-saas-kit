@@ -224,6 +224,75 @@ async fn expired_exports_are_pruned_with_their_files(app: Application) -> larave
 }
 
 #[laravel::test]
+async fn an_expired_export_does_not_hide_the_request_form_until_it_is_pruned(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let _mail = mail::fake();
+    let user = User::factory().create().await?;
+    let expired = create!(DataExport {
+        user: &user,
+        path: Some("privacy/exports/1/1.json".to_string()),
+        expires_at: (laravel::now() - 1.days()).timestamp(),
+    })
+    .await?;
+
+    app.get("/profile/privacy")
+        .acting_as(&user)
+        .with_session(verified())
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Privacy/Index")
+        .equals("export", json!(null));
+
+    // A new one can be asked for right away; the daily prune still owns the old row.
+    app.post("/profile/privacy/exports")
+        .from("/profile/privacy")
+        .acting_as(&user)
+        .with_session(verified())
+        .await
+        .assert_redirect_back_without_errors();
+    assert!(DataExport::find(expired.id).await?.is_some());
+    app.assert_database_count("data_exports", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_export_file_that_cannot_be_removed_keeps_the_account_until_a_retry(
+    app: Application,
+) -> laravel::Result<()> {
+    let _ = &app;
+    let _disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let user_id = user.id;
+    // A directory stands where the export file is, so the disk cannot remove it as a file.
+    let path = format!("privacy/exports/{user_id}/9.json");
+    storage::put(&format!("{path}/keep"), "{}").await?;
+    let export = create!(DataExport {
+        user: &user,
+        path: Some(path.clone()),
+        expires_at: laravel::now().plus(7.days()).timestamp(),
+    })
+    .await?;
+
+    assert!(account_deletion::erase(user_id).await.is_err());
+    assert!(
+        User::find(user_id).await?.is_some(),
+        "the account left before its export file"
+    );
+    assert!(
+        DataExport::find(export.id).await?.is_some(),
+        "nothing names the file any more"
+    );
+
+    storage::delete_directory(&path).await?;
+    account_deletion::erase(user_id).await?;
+    assert!(User::find(user_id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_deletion_request_needs_the_current_password_and_a_typed_confirmation(
     app: Application,
 ) -> laravel::Result<()> {

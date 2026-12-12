@@ -47,7 +47,11 @@ pub async fn start(user: &User) -> laravel::Result<DataExport> {
 /// Only the fields written here leave the database: no password hash, MFA
 /// secret, recovery code, API token, storage key or signing secret is ever
 /// included. A module that adds personal data adds its set to this function.
+/// A row of an organization leaves only while the user is a member of it
+/// (BR-003); a personal row always does.
 pub async fn collect(user: &User) -> laravel::Result<Value> {
+    let member_of = member_organization_ids(user.id).await?;
+
     #[cfg_attr(not(feature = "pro"), allow(unused_mut))]
     let mut export = json!({
         "account": {
@@ -64,16 +68,40 @@ pub async fn collect(user: &User) -> laravel::Result<Value> {
         "legal_acceptances": legal_acceptances(user).await?,
         "consents": consents(user).await?,
         "preferences": preferences(user).await?,
-        "projects": projects(user).await?,
+        "projects": projects(user, &member_of).await?,
         "sessions": sessions(user).await?,
-        "audit_log": audit_log(user).await?,
+        "audit_log": audit_log(user, &member_of).await?,
         "data_exports": data_exports(user).await?,
     });
 
     #[cfg(feature = "pro")]
-    add_organization_sets(&mut export, user).await?;
+    add_organization_sets(&mut export, user, &member_of).await?;
 
     Ok(export)
+}
+
+/// Whether a row scoped to an organization leaves with the user: a personal
+/// row always, an organization's row while the user belongs to it (BR-003).
+fn in_scope(organization_id: Option<i64>, member_of: &[i64]) -> bool {
+    organization_id.is_none_or(|id| member_of.contains(&id))
+}
+
+/// The organizations the user belongs to right now.
+#[cfg(feature = "pro")]
+async fn member_organization_ids(user_id: i64) -> laravel::Result<Vec<i64>> {
+    Ok(OrganizationMembership::query()
+        .filter(OrganizationMembership::user_id.eq(user_id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|membership| membership.organization_id)
+        .collect())
+}
+
+/// The Community edition has no organizations.
+#[cfg(not(feature = "pro"))]
+async fn member_organization_ids(_: i64) -> laravel::Result<Vec<i64>> {
+    Ok(Vec::new())
 }
 
 async fn legal_acceptances(user: &User) -> laravel::Result<Value> {
@@ -128,12 +156,15 @@ async fn preferences(user: &User) -> laravel::Result<Value> {
     ))
 }
 
-async fn projects(user: &User) -> laravel::Result<Value> {
-    let rows = Project::query()
+async fn projects(user: &User, member_of: &[i64]) -> laravel::Result<Value> {
+    let rows: Vec<Project> = Project::query()
         .filter(Project::user_id.eq(user.id))
         .order_by(Project::id.asc())
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|row| in_scope(row.organization_id, member_of))
+        .collect();
 
     Ok(json!(
         rows.iter()
@@ -180,12 +211,15 @@ async fn sessions(user: &User) -> laravel::Result<Value> {
         .collect()
 }
 
-async fn audit_log(user: &User) -> laravel::Result<Value> {
-    let rows = AuditLog::query()
+async fn audit_log(user: &User, member_of: &[i64]) -> laravel::Result<Value> {
+    let rows: Vec<AuditLog> = AuditLog::query()
         .filter(AuditLog::user_id.eq(user.id))
         .order_by(AuditLog::id.asc())
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|row| in_scope(row.organization_id, member_of))
+        .collect();
 
     Ok(json!(
         rows.iter()
@@ -201,7 +235,7 @@ async fn audit_log(user: &User) -> laravel::Result<Value> {
 }
 
 #[cfg(feature = "pro")]
-async fn add_organization_sets(export: &mut Value, user: &User) -> laravel::Result<()> {
+async fn add_organization_sets(export: &mut Value, user: &User, member_of: &[i64]) -> laravel::Result<()> {
     let memberships = OrganizationMembership::query()
         .filter(OrganizationMembership::user_id.eq(user.id))
         .get()
@@ -231,10 +265,13 @@ async fn add_organization_sets(export: &mut Value, user: &User) -> laravel::Resu
             .collect::<Vec<_>>()
     );
 
-    let files = StoredFile::query()
+    let files: Vec<StoredFile> = StoredFile::query()
         .filter(StoredFile::user_id.eq(user.id))
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|file| in_scope(Some(file.organization_id), member_of))
+        .collect();
     export["files"] = json!(
         files
             .iter()
@@ -248,10 +285,13 @@ async fn add_organization_sets(export: &mut Value, user: &User) -> laravel::Resu
             .collect::<Vec<_>>()
     );
 
-    let endpoints = WebhookEndpoint::query()
+    let endpoints: Vec<WebhookEndpoint> = WebhookEndpoint::query()
         .filter(WebhookEndpoint::user_id.eq(user.id))
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|endpoint| in_scope(Some(endpoint.organization_id), member_of))
+        .collect();
     export["webhook_endpoints"] = json!(
         endpoints
             .iter()
@@ -264,7 +304,13 @@ async fn add_organization_sets(export: &mut Value, user: &User) -> laravel::Resu
             .collect::<Vec<_>>()
     );
 
-    let keys = ApiKey::query().filter(ApiKey::user_id.eq(user.id)).get().await?;
+    let keys: Vec<ApiKey> = ApiKey::query()
+        .filter(ApiKey::user_id.eq(user.id))
+        .get()
+        .await?
+        .into_iter()
+        .filter(|key| in_scope(Some(key.organization_id), member_of))
+        .collect();
     export["api_keys"] = json!(
         keys.iter()
             .map(|key| json!({
@@ -278,11 +324,14 @@ async fn add_organization_sets(export: &mut Value, user: &User) -> laravel::Resu
             .collect::<Vec<_>>()
     );
 
-    let notifications = AppNotification::query()
+    let notifications: Vec<AppNotification> = AppNotification::query()
         .filter(AppNotification::user_id.eq(user.id))
         .order_by(AppNotification::id.asc())
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|notification| in_scope(notification.organization_id, member_of))
+        .collect();
     export["notifications"] = json!(
         notifications
             .iter()
@@ -305,11 +354,14 @@ async fn add_organization_sets(export: &mut Value, user: &User) -> laravel::Resu
         .map(|preference| json!({ "category": preference.category, "in_app": preference.in_app, "mail": preference.mail }))
         .collect::<Vec<_>>());
 
-    let conversations = AiConversation::query()
+    let conversations: Vec<AiConversation> = AiConversation::query()
         .filter(AiConversation::user_id.eq(user.id))
         .with(AiConversation::messages)
         .get()
-        .await?;
+        .await?
+        .into_iter()
+        .filter(|conversation| in_scope(Some(conversation.organization_id), member_of))
+        .collect();
     export["ai_conversations"] = json!(
         conversations
             .iter()

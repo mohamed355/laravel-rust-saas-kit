@@ -5,19 +5,17 @@ use laravel::prelude::*;
 use laravel::time::{Dates, ToSpan};
 use serde_json::json;
 
-use crate::actions::{account_deletion, consents};
+use crate::actions::{account_deletion, consents, data_export};
 use crate::config::privacy::Privacy;
 use crate::http::handlers::{cookie_consents, profile};
-use crate::models::{DataExport, User};
+use crate::models::User;
 
 /// Show the privacy page: cookie consent, data export, account deletion and
 /// e-mail change.
 pub async fn show(user: Authenticated<User>, privacy: Section<Privacy>, request: Request) -> laravel::Result<Page> {
-    let export = DataExport::query()
-        .filter(DataExport::user_id.eq(user.id))
-        .order_by(DataExport::id.desc())
-        .first()
-        .await?;
+    // An expired export waits for the daily prune; until then it must not
+    // stand on the page as if it were still being prepared.
+    let export = data_export::live(user.id).await?;
 
     // A request whose grace period is over should have erased the account by now.
     let overdue = user

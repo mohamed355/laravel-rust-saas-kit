@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::time::ToSpan;
 use sha2::{Digest, Sha256};
 
-use crate::actions::audit;
+use crate::actions::{account_deletion, audit};
 use crate::models::{Organization, OrganizationInvitation, OrganizationMembership, User};
 use crate::support::authorization::Permission;
 use crate::support::tenancy::TenantContext;
@@ -42,6 +42,9 @@ pub async fn store(
     let role = input.role.as_deref().unwrap_or("member").to_string();
     if !matches!(role.as_str(), "admin" | "billing" | "member" | "viewer") {
         laravel::abort!(422, "Invalid role.");
+    }
+    if account_deletion::closes_with_owner(&organization).await? {
+        laravel::abort!(410, "This organization is being deleted.");
     }
 
     let token = laravel::str::random(40);
@@ -114,6 +117,13 @@ pub async fn accept(
         }
         if invitation.email != user_email {
             laravel::abort!(403, "This invitation belongs to a different e-mail.");
+        }
+
+        let Some(organization) = Organization::find(invitation.organization_id).await? else {
+            laravel::abort!(404);
+        };
+        if account_deletion::closes_with_owner(&organization).await? {
+            laravel::abort!(410, "This organization is being deleted.");
         }
 
         let organization_id = invitation.organization_id;

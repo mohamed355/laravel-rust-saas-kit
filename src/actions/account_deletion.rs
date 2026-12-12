@@ -198,6 +198,12 @@ pub async fn erase(user_id: i64) -> laravel::Result<()> {
     #[cfg(feature = "pro")]
     forget_feature_flags(&user).await?;
 
+    // The export files go before the rows that name them: if one cannot be
+    // removed, its row stays and the next attempt finds the path again.
+    for path in &export_paths {
+        storage::delete(path).await?;
+    }
+
     db::transaction_with_attempts(3, async move |_| {
         #[cfg(feature = "pro")]
         {
@@ -210,11 +216,17 @@ pub async fn erase(user_id: i64) -> laravel::Result<()> {
     })
     .await?;
 
-    for path in export_paths {
-        storage::delete(&path).await?;
-    }
-
     audit::record(None, None, "privacy.account_erased", "user", Some(user_id)).await
+}
+
+/// Whether the organization disappears with the account of its owner, who
+/// asked to be erased. From then on nobody joins it, so no member appears
+/// between the check that frees the account and the erasure.
+#[cfg(feature = "pro")]
+pub async fn closes_with_owner(organization: &Organization) -> laravel::Result<bool> {
+    Ok(User::find(organization.owner_id)
+        .await?
+        .is_some_and(|owner| owner.deletion_requested_at.is_some()))
 }
 
 /// Removes the rollout flags an operator stored for the user. The feature
