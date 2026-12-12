@@ -134,13 +134,20 @@ pub async fn request(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Withdraws a pending request. The scheduled erasure notices the cleared
-/// mark and stops by itself.
-pub async fn cancel(user: &User) -> laravel::Result<()> {
-    update!(User::query().filter(User::id.eq(user.id)) {
+/// Withdraws a pending request and says whether there was one. The audit
+/// entry and the mail belong to a request that really was withdrawn. The
+/// scheduled erasure notices the cleared mark and stops by itself.
+pub async fn cancel(user: &User) -> laravel::Result<bool> {
+    let withdrawn = update!(User::query()
+        .filter(User::id.eq(user.id))
+        .filter(!User::deletion_requested_at.is_null()) {
         deletion_requested_at: None::<Timestamp>,
     })
     .await?;
+
+    if withdrawn == 0 {
+        return Ok(false);
+    }
 
     audit::record(Some(user.id), None, "privacy.deletion_cancelled", "user", Some(user.id)).await?;
 
@@ -151,7 +158,7 @@ pub async fn cancel(user: &User) -> laravel::Result<()> {
         })
         .await?;
 
-    Ok(())
+    Ok(true)
 }
 
 /// Deletes the user's session rows. With a server-side session store this

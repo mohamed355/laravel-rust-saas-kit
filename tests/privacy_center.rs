@@ -9,7 +9,7 @@ use app::actions::account_deletion;
 use app::config::privacy::Privacy;
 use app::http::handlers::mfa::MFA_VERIFIED_KEY;
 use app::jobs::prune_privacy_records::PrunePrivacyRecords;
-use app::mail::privacy::{DeletionRequested, EmailChangeRequested, ExportReady};
+use app::mail::privacy::{DeletionCancelled, DeletionRequested, EmailChangeRequested, ExportReady};
 use app::models::{AuditLog, DataExport, Project, User};
 use app::workflows::delete_account::DeleteAccount;
 
@@ -379,7 +379,8 @@ async fn a_deletion_request_restricts_the_account_until_it_is_withdrawn(app: App
         .acting_as(&pending)
         .with_session(verified())
         .await
-        .assert_redirect_back_without_errors();
+        .assert_redirect_back_without_errors()
+        .assert_session_has("status", "Your deletion request was withdrawn.");
 
     let restored = User::find_or_fail(user_id).await?;
     assert!(restored.deletion_requested_at.is_none());
@@ -388,6 +389,32 @@ async fn a_deletion_request_restricts_the_account_until_it_is_withdrawn(app: App
         .with_session(verified())
         .await
         .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn withdrawing_without_a_pending_request_changes_nothing(app: Application) -> laravel::Result<()> {
+    let _workflows = workflow::fake();
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+
+    app.delete("/profile/privacy/account")
+        .from("/profile/privacy")
+        .acting_as(&user)
+        .with_session(verified())
+        .await
+        .assert_redirect_back_without_errors()
+        .assert_session_missing("status");
+
+    assert!(User::find_or_fail(user.id).await?.deletion_requested_at.is_none());
+    assert!(mail.queued::<DeletionCancelled>().is_empty());
+    assert!(
+        AuditLog::first_where(AuditLog::action.eq("privacy.deletion_cancelled"))
+            .await?
+            .is_none(),
+        "a request that did not exist was audited as cancelled"
+    );
 
     Ok(())
 }

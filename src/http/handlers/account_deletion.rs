@@ -51,7 +51,9 @@ pub async fn store(
 
 /// Destroy.
 pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
-    account_deletion::cancel(&user).await?;
+    if !account_deletion::cancel(&user).await? {
+        return Ok(Redirect::back());
+    }
 
     let locale = profile::locale_for(&user).await;
     Ok(Redirect::back().with("status", i18n::deletion_withdrawn_notice(&locale)))
