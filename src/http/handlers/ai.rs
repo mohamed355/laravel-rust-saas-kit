@@ -40,7 +40,11 @@ pub struct AiConfigRequest {
 /// Show config.
 pub async fn show_config(user: Authenticated<User>, request: Request) -> laravel::Result<Json<serde_json::Value>> {
     let tenant = TenantContext::for_api_request(&user, &request).await?;
-    let config = AiProviderConfig::first_where(AiProviderConfig::organization_id.eq(tenant.organization.id)).await?;
+    let config = tenant
+        .transaction(async |_| {
+            AiProviderConfig::first_where(AiProviderConfig::organization_id.eq(tenant.organization.id)).await
+        })
+        .await?;
 
     Ok(Json(match config {
         Some(config) => json!({
@@ -66,6 +70,29 @@ pub async fn update_config(
         laravel::abort!(422, "Unknown AI provider.");
     }
 
+    let config = tenant
+        .transaction(async |_| save_config(&tenant, &user, &input).await)
+        .await?;
+
+    Ok(Json(json!({
+        "provider": config.provider,
+        "model": config.model,
+        "key_configured": config.api_key_encrypted.is_some(),
+    })))
+}
+
+async fn save_config(
+    tenant: &TenantContext,
+    user: &User,
+    input: &AiConfigRequest,
+) -> laravel::Result<AiProviderConfig> {
+    // Serialize first creation and key changes for this organization.
+    crate::models::Organization::query()
+        .filter(crate::models::Organization::id.eq(tenant.organization.id))
+        .lock_for_update()
+        .first()
+        .await?
+        .or_abort(404)?;
     let existing = AiProviderConfig::first_where(AiProviderConfig::organization_id.eq(tenant.organization.id)).await?;
 
     // BYOK keys are encrypted with APP_KEY before touching the database.
@@ -111,11 +138,7 @@ pub async fn update_config(
     )
     .await?;
 
-    Ok(Json(json!({
-        "provider": config.provider,
-        "model": config.model,
-        "key_configured": config.api_key_encrypted.is_some(),
-    })))
+    Ok(config)
 }
 
 struct ChatOutcome {
@@ -133,7 +156,7 @@ async fn run_chat(
     idempotency_key: &str,
 ) -> laravel::Result<ChatOutcome> {
     let app_env = laravel::config().app.env.to_string();
-    let provider = match ai::provider_for_organization(tenant.organization.id, &app_env).await {
+    let provider = match ai::provider_for_organization(tenant, &app_env).await {
         Ok(provider) => provider,
         Err(reason) => laravel::abort!(503, "{}", reason),
     };

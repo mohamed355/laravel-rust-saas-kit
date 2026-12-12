@@ -4,6 +4,7 @@ use laravel::testing::prelude::*;
 use app::actions::metering;
 use app::models::User;
 use app::support::ai;
+use app::support::tenancy::TenantContext;
 
 #[laravel::test]
 async fn fake_provider_is_forbidden_in_production(app: Application) {
@@ -66,10 +67,16 @@ async fn byok_keys_are_encrypted_and_conversations_persist(app: Application) -> 
     assert!(!configured.text().contains("sk-super-secret-value"));
 
     let organization = app::actions::tenancy::ensure_initial_organization(&user).await?;
-    let stored =
-        app::models::AiProviderConfig::first_where(app::models::AiProviderConfig::organization_id.eq(organization.id))
-            .await?
-            .unwrap();
+    let tenant = TenantContext::for_user(&user, organization.id).await?.unwrap();
+    let stored = tenant
+        .transaction(async |_| {
+            app::models::AiProviderConfig::first_where(
+                app::models::AiProviderConfig::organization_id.eq(organization.id),
+            )
+            .await
+        })
+        .await?
+        .unwrap();
     let encrypted = stored.api_key_encrypted.unwrap();
     assert!(!encrypted.contains("sk-super-secret-value"));
     assert_eq!(laravel::crypt::decrypt_string(&encrypted)?, "sk-super-secret-value");
