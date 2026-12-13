@@ -4,6 +4,8 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 - **Data protection & privacy (SPEC-031, technical controls for LGPD and GDPR; not a compliance certification):**
   - Legal transparency: versioned Terms and Privacy Policy on `/legal/{document}`, acceptance recorded at registration, and a blocking re-acceptance page when a document changes (migration `000025`).
@@ -24,10 +26,13 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 - Failed jobs are flushed daily after `FAILED_JOBS_RETENTION_DAYS`, and a visitor's consent decisions are deleted after `CONSENT_RECORD_RETENTION_DAYS` (365).
 - The invitation job carries the invitation's id instead of the invitee's e-mail address and reads it when the job runs, so a failed job kept for inspection does not hold the address. It skips an invitation that was accepted, withdrawn or expired meanwhile.
 - The data export carries the rollout flags in effect for the user, and account erasure forgets the flags stored for them.
+- Dependencies and GitHub Actions kept current by Dependabot: `@inertiajs/react` and `@inertiajs/vite` 3.11.0, `vite-plus` 1.9.0 (with the Vite alias on 8.4.0), the Chainguard runtime image digest, and the `setup-node`, `rust-toolchain` and `setup-uv` actions.
 
 ### Fixed
 - Deleting an organization, or erasing an account that owns one alone, now deletes the stored files with their blobs. Only the rows went before, and the blobs stayed on the disk.
 - A debug build needs a little more stack for a request than the 2 MiB that threads get by default (about 100 KB for each middleware layer, about 900 KB more to start a workflow), which stopped `tests/auth.rs` on CI. `.cargo/config.toml` now sets `RUST_MIN_STACK` to 8 MiB for `cargo test` and `cargo run`, so the development server and the queue worker of `npm run dev` get the same room. A `RUST_MIN_STACK` you export yourself still wins.
+- The language selector on the landing page translated two strings only. The landing page, the auth pages, the profile, the dashboard, the projects and organizations pages and the app shell are now localized in `en-US`, `pt-BR` and `es-ES`, and a signed-in user's choice is saved through `POST /profile/locale`.
+- The release workflow builds the Windows `saas-kit` binary, uploads every CLI archive, and falls back to `CARGO_REGISTRY_TOKEN` when crates.io Trusted Publishing is not configured.
 
 ### Security
 - Require `serde_json 1.0.157` (fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659) and refresh four yanked lockfile entries (`ecdsa 0.17.1`; `serde`, `serde_core` and `serde_derive` 1.0.230`).

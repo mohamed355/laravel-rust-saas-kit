@@ -2909,7 +2909,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-saas-kit"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aws-sdk-s3",
  "base64 0.23.1",
