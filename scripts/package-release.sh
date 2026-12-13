@@ -22,13 +22,15 @@ tar -czf "$OUT/laravel-rust-saas-kit-community-$VERSION.tar.gz" -C "$OUT" commun
 # --- Pro (every tracked file except secrets/local state) ---
 mkdir -p "$OUT/pro-src"
 cd "$ROOT"
-git ls-files -z | while IFS= read -r -d '' f; do
+# One path per line, as in generate-community.sh: dash has no read -d.
+git ls-files | while IFS= read -r f; do
     case "$f" in
         .env|dist/*|target/*|node_modules/*|test-results/*) continue ;;
     esac
     mkdir -p "$OUT/pro-src/$(dirname "$f")"
     cp "$f" "$OUT/pro-src/$f"
 done
+[ -f "$OUT/pro-src/Cargo.toml" ] || { echo "FAIL: Pro output is empty" >&2; exit 1; }
 tar -czf "$OUT/laravel-rust-saas-kit-pro-$VERSION.tar.gz" -C "$OUT" pro-src
 
 # --- Notes + checksums ---
