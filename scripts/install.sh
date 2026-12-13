@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the saas-kit CLI from GitHub Releases (Linux/macOS).
 #   curl -fsSL https://raw.githubusercontent.com/mzet97/laravel-rust-saas-kit/main/scripts/install.sh | sh
-# Options via env: SAAS_KIT_VERSION=v0.2.0 (default: latest release),
+# Options via env: SAAS_KIT_VERSION=v0.3.0 (default: latest release),
 # SAAS_KIT_INSTALL_DIR=$HOME/.local/bin (default).
 set -eu
 

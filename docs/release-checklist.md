@@ -1,13 +1,13 @@
-# Release Checklist (SPEC-029) — updated 2026-12-06
+# Release Checklist (SPEC-029) — updated 2026-12-13
 
 Every item links to evidence produced in this cycle. Anything without
 evidence stays unchecked and blocks a Production Ready claim.
 
 ## Code & Tests
 - [x] `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` (both Full and Minimal profiles)
-- [x] `cargo test --locked` — 126 tests (Full, 37 suites), `cargo test --no-default-features --locked` — 30 tests (Minimal, 37 suites)
+- [x] `cargo test --locked` — 181 tests (Full, 44 suites), `cargo test --no-default-features --locked` — 72 tests (Minimal, 44 suites); CI run 49045083718 on `main` at `d7c2540`
 - [x] `npm run types:check`, `npm run check`, `npm run build`
-- [x] Playwright E2E (3 smoke flows: public pages, auth + MFA + projects, showcase/docs) — `npm run test:e2e`
+- [x] Playwright E2E — `npm run test:e2e`: 4 flows passed in CI run 49045083718 (public pages, registration and projects, app shell navigation, privacy center); the cookie-banner flow in `e2e/smoke.spec.ts` runs only with `COOKIE_CONSENT_ENABLED` on
 - [x] CI covers Rust (Full + Minimal), frontend, licensing/docs/security audits, and E2E (`.github/workflows/ci.yml`)
 
 ## Security
@@ -21,11 +21,12 @@ evidence stays unchecked and blocks a Production Ready claim.
 - [x] Chaos drill (infra): Redis container stopped live — app stayed healthy (sessions/cache/queue are database-backed in the default config) and recovered on restart
 - [x] Chaos drill (DB transient failure): Postgres stopped live — stateless `/api/health/ready` returned degraded 503 JSON, framework `/up` stayed 200, automatic recovery on restart
 - [x] Chaos drill (worker SIGKILL mid-delivery): queue worker killed during a 10s webhook delivery — delivery stayed pending with the job preserved, the restarted worker redelivered after reservation expiry (`delivered`, attempts recorded once)
+- [x] Data protection (SPEC-031): legal acceptance (`tests/legal_acceptance.rs`), privacy center and e-mail change (`tests/privacy_center.rs`), account erasure (`tests/account_erasure.rs`), consent registry and cookie banner (`tests/consents.rs`, `tests/cookie_consent.rs`), retention jobs and operator commands (`tests/privacy_retention.rs`), and the data-map classification test (`tests/privacy_data_map.rs`)
 - [ ] Independent penetration review — external, owner decision
 
 ## Data & Operations
 - [x] Backup/restore drill executed (pg_dump → scratch DB, verified, dropped)
-- [x] Migrations forward-only, 25 migrations (`000000`–`000024`) applied cleanly on PostgreSQL 17/18
+- [x] Migrations forward-only: `000000`–`000024` applied cleanly on PostgreSQL 17/18, and the five added by SPEC-031 (`000025`–`000029`, 30 in total) on PostgreSQL 18 in CI run 49045083718
 - [x] k6 benchmarks: debug + release reports in `benchmarks/results/` (light endpoints)
 - [x] CycloneDX SBOM generation + keyless Cosign image signing & provenance attestations (`.github/workflows/deploy-google-cloud.yml`)
 - [x] Production Cloud Run deploy with same-region Artifact Registry (`us-central1`), BuildKit caches, `--cpu-boost`, `SESSION_ENCRYPT=true`, and Cloudflare custom-domain support (`docs/deployment/guia-google-cloud.md`)
