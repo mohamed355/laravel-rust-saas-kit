@@ -70,7 +70,7 @@ cargo install laravel-rust-saas-kit   # installs `saas-kit` (and the app server 
 
 ## Architecture, Security & Performance Highlights
 
-Modular monolith with a single Rust codebase (`edition = "2024"`, `mimalloc` allocator, thin-LTO stripped release binary) and PostgreSQL database (25 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that atomically create an initial tenant and backfill ownership.
+Modular monolith with a single Rust codebase (`edition = "2024"`, `mimalloc` allocator, thin-LTO stripped release binary) and PostgreSQL database (30 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that atomically create an initial tenant and backfill ownership.
 
 ### Security & Transactional Guarantees (CI-verified)
 - **Mandatory TOTP MFA**: encrypted TOTP secrets, atomic replay-resistant step counter, hashed one-time recovery codes with one-click copy UI, per-IP and per-account throttling, `session.regenerate()` after verification, `SESSION_ENCRYPT=true` in production, and `Cache-Control: no-store, private` on secret-bearing & authenticated web responses.

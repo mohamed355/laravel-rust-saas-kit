@@ -1,6 +1,6 @@
 # Specifications Index (Progressive SDD)
 
-All 30 specs exist. Implemented specs carry the full artifact set
+All 31 specs exist. Implemented specs carry the full artifact set
 (spec/plan/tasks/acceptance/verification); future specs carry complete
 spec.md with progressive detail recorded in their tasks. Structural
 completeness is enforced by `scripts/check-sdd.sh`.
@@ -37,5 +37,6 @@ completeness is enforced by `scripts/check-sdd.sh`.
 | 027 | Commercial Distribution | M6 | Scope only |
 | 028 | Developer Experience | M1 | Full |
 | 029 | Release Readiness | M5/M6 | Scope only |
+| 031 | Data Protection & Privacy | M7 | Full |
 
 Traceability lives in `docs/requirements-traceability.md`. IDs: FR/NFR/SEC/BR/AC/T/TEST-###.

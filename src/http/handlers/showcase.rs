@@ -69,6 +69,7 @@ pub fn docs_topics() -> Vec<serde_json::Value> {
         ("notifications", "Operations", "Notifications"),
         ("files-and-storage", "Operations", "Files & Storage"),
         ("admin-and-audit", "Operations", "Admin Console & Audit Trail"),
+        ("privacy-and-data-protection", "Operations", "Privacy & Data Protection"),
         ("deployment-and-security", "Operations", "Deployment & Security"),
         ("public-api", "Reference", "Public API"),
         ("saas-kit-cli", "Reference", "saas-kit CLI"),

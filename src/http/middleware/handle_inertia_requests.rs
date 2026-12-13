@@ -17,6 +17,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             json!({
                 "name": user.name,
                 "is_platform_admin": user.is_platform_admin,
+                "deletion_requested_at": user.deletion_requested_at,
             })
         });
 
@@ -62,6 +63,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             status => status,
             auth => auth,
             active_tenant => active_tenant,
+            cookie_consent => crate::http::handlers::cookie_consents::shared(request),
             if let Some(locale) = locale {
                 locale => locale,
             }

@@ -2,3 +2,9 @@ include = [{ path = "config.local.toml", optional = true }]
 
 [build]
 build-dir = "{cargo-cache-home}/build/laravel-rust"
+
+[env]
+# A debug build of one request uses about 100 KB of stack per middleware layer
+# and about 900 KB more to start a workflow, so a registration needs a little
+# over the 2 MiB that test threads and server workers get by default.
+RUST_MIN_STACK = "8388608"
