@@ -33,6 +33,7 @@ async fn every_docs_topic_renders_and_unknown_slugs_are_404(app: Application) {
         "entitlements-and-metering",
         "workflows-and-queues",
         "admin-and-audit",
+        "privacy-and-data-protection",
         "notifications",
         "files-and-storage",
         "deployment-and-security",
@@ -55,6 +56,7 @@ async fn capabilities_api_lists_every_capability_with_honest_status(app: Applica
         .assert_ok()
         .assert_json_fragment(json!({ "name": "Durable Workflows", "status": "available" }))
         .assert_json_fragment(json!({ "name": "Payments (Stripe / Asaas)", "status": "available" }))
+        .assert_json_fragment(json!({ "name": "Data Protection", "status": "available", "edition": "Community" }))
         .assert_json_fragment(json!({ "edition": "Community" }))
         .assert_json_fragment(json!({ "edition": "Pro" }));
 }

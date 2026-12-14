@@ -5,10 +5,13 @@ mod api_key;
 #[cfg(feature = "pro")]
 mod app_notification;
 mod audit_log;
+mod consent_record;
+mod data_export;
 #[cfg(feature = "pro")]
 mod incoming_webhook_event;
 #[cfg(feature = "pro")]
 mod invitation;
+mod legal_acceptance;
 #[cfg(feature = "pro")]
 mod membership;
 #[cfg(feature = "pro")]
@@ -35,10 +38,13 @@ pub use api_key::ApiKey;
 #[cfg(feature = "pro")]
 pub use app_notification::AppNotification;
 pub use audit_log::AuditLog;
+pub use consent_record::{ConsentPurpose, ConsentRecord};
+pub use data_export::DataExport;
 #[cfg(feature = "pro")]
 pub use incoming_webhook_event::IncomingWebhookEvent;
 #[cfg(feature = "pro")]
 pub use invitation::OrganizationInvitation;
+pub use legal_acceptance::{LegalAcceptance, LegalDocument};
 #[cfg(feature = "pro")]
 pub use membership::{OrganizationMembership, OrganizationMembershipFactory};
 #[cfg(feature = "pro")]

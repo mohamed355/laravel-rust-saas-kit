@@ -1,8 +1,10 @@
 use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+
+use crate::models::{LegalAcceptance, LegalDocument};
 
 #[model]
 #[derive(Authenticatable, MustVerifyEmail)]
@@ -37,10 +39,23 @@ pub struct User {
     #[default]
     /// Is platform admin.
     pub is_platform_admin: bool,
+    /// When the user asked for the account to be erased (SPEC-031).
+    pub deletion_requested_at: Option<Timestamp>,
+    /// E-mail address waiting for confirmation.
+    pub pending_email: Option<String>,
+    #[serde(skip)]
+    /// Hash of the token that confirms the pending e-mail.
+    pub email_change_token_hash: Option<String>,
+    /// When the e-mail change was requested.
+    pub email_change_requested_at: Option<Timestamp>,
     /// When the record was created.
     pub created_at: Timestamp,
     /// When the record was last updated.
     pub updated_at: Timestamp,
+
+    #[has_many]
+    /// Legal acceptances.
+    pub legal_acceptances: HasMany<LegalAcceptance>,
 }
 
 /// User factory.
@@ -55,6 +70,16 @@ impl UserFactory {
             email_verified_at: laravel::now(),
             password: "password",
         })
+        .has(
+            User::legal_acceptances,
+            LegalAcceptance::factory()
+                .count(LegalDocument::ALL.len())
+                .sequence(|acceptance, _, index| {
+                    let document = LegalDocument::ALL[index];
+
+                    acceptance.document(document.key()).version(document.version())
+                }),
+        )
     }
 
     /// Unverified.

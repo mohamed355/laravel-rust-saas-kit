@@ -1682,6 +1682,93 @@ impl SendInvitationEmail {
         ),
     },
     {
+        slug: 'privacy-and-data-protection',
+        group: 'Operations',
+        title: 'Privacy & Data Protection',
+        description: 'What the kit does with personal data: acceptance, export, erasure, consent and retention.',
+        toc: [
+            { id: 'what-ships', label: 'What ships' },
+            { id: 'requests', label: 'Data-subject requests' },
+            { id: 'consent', label: 'Consent and cookies' },
+            { id: 'retention', label: 'Retention' },
+            { id: 'your-data', label: 'Adding your own data' },
+            { id: 'example', label: 'Example' },
+        ],
+        body: (
+            <>
+                <h3 id="what-ships">What ships</h3>
+                <p>
+                    The kit gives a deployment the technical means that LGPD and GDPR ask of a controller, in every
+                    build. These are controls, not a compliance certificate: the Terms of Service and Privacy Policy in{' '}
+                    <code>resources/js/legal.ts</code> are templates that need counsel review, and the suggested legal
+                    bases in <code>docs/architecture/privacy-data-map.md</code> are the kit&apos;s.{' '}
+                    <code>docs/architecture/privacy-data-map.md</code> lists every table&apos;s data, purpose, retention
+                    and fate at erasure.
+                </p>
+                <p>
+                    Registering records which version of each legal text the user accepted. When a text changes, its
+                    version is bumped in the same change and every user accepts it again at the next sign-in. The
+                    current texts live at <code>/legal/terms</code> and <code>/legal/privacy</code>.
+                </p>
+                <h3 id="requests">Data-subject requests</h3>
+                <p>
+                    A signed-in user serves themself from <code>/profile/privacy</code>: a JSON export of their data
+                    (one at a time, downloadable while it is fresh), an e-mail change confirmed by a link, and account
+                    deletion, which asks for the current password, a typed confirmation and the second factor.
+                </p>
+                <p>
+                    A deletion request restricts the account at once and erases it after{' '}
+                    <code>ACCOUNT_DELETION_GRACE_DAYS</code> (14); until then the user can cancel. Erasure takes the
+                    account with everything that is only the user&apos;s. In the full build, an organization the user
+                    owns alone is erased with it, erasure waits while the user still owns one with other members, and
+                    the projects, files and webhooks the user created in an organization that stays go to its owner.
+                    Audit entries stay for their 365 days with the numeric user id only (ADR-015).
+                </p>
+                <p>
+                    When a request arrives by e-mail or a support ticket, an operator with server access runs{' '}
+                    <code>privacy:export</code> or <code>privacy:erase</code> with the user&apos;s e-mail address. The
+                    commands make sure of nothing about who asked: verify the requester first, keep that proof, and send
+                    an export through a channel only they can read.
+                </p>
+                <h3 id="consent">Consent and cookies</h3>
+                <p>
+                    The kit sets essential cookies only, so the cookie banner is off. With{' '}
+                    <code>COOKIE_CONSENT_ENABLED=true</code> it shows a banner, stores the visitor&apos;s choice in an
+                    encrypted cookie for six months, and appends every decision to <code>consent_records</code> with its
+                    purpose, source, policy version and a keyed hash of the IP address. A signed-in user changes each
+                    purpose from the privacy page. Wrap a third-party script in{' '}
+                    <code>&lt;ConsentScript purpose=&quot;cookies.analytics&quot; src=&quot;...&quot; /&gt;</code> and
+                    it loads only after consent.
+                </p>
+                <h3 id="retention">Retention</h3>
+                <p>
+                    Daily tasks remove expired exports with their files, old consent decisions of visitors, audit
+                    entries past 365 days and unaccepted invitations past their expiry. Failed jobs are flushed daily
+                    after their retention, and the invitation job reads the invitee&apos;s address from the invitation
+                    when it runs, so a failed job&apos;s payload does not carry it.
+                </p>
+                <h3 id="your-data">Adding your own data</h3>
+                <p>
+                    A module that stores personal data adds it in three places: the export sets in{' '}
+                    <code>src/actions/data_export.rs</code>, the erasure lists in{' '}
+                    <code>src/actions/account_deletion.rs</code>, and the data map.{' '}
+                    <code>tests/privacy_data_map.rs</code> fails until a new table that names a user is classified. The
+                    rights are served from the web interface only: the public API has no endpoints for them.
+                </p>
+                <h3 id="example">Example</h3>
+                <CodeBlock file="console">{`# A request that arrived by e-mail
+laravel privacy:export person@example.com
+laravel privacy:erase person@example.com
+
+# Retention, in days (.env)
+ACCOUNT_DELETION_GRACE_DAYS=14
+DATA_EXPORT_RETENTION_DAYS=7
+CONSENT_RECORD_RETENTION_DAYS=365
+FAILED_JOBS_RETENTION_DAYS=30`}</CodeBlock>
+            </>
+        ),
+    },
+    {
         slug: 'deployment-and-security',
         group: 'Operations',
         title: 'Deployment & Security',
@@ -1955,7 +2042,7 @@ cargo doc --open`}</CodeBlock>
                 </p>
                 <h3 id="roadmap">Roadmap</h3>
                 <p>
-                    All 31 catalogued capabilities are implemented and test-proven, including live Stripe sandbox
+                    All 32 catalogued capabilities are implemented and test-proven, including live Stripe sandbox
                     checkout, webhooks, mandatory MFA, DNS-pinned SSRF protection, and multi-org typed RBAC. Known
                     limitations are published in <code>docs/known-limitations.md</code> and the public roadmap in{' '}
                     <code>ROADMAP.md</code>.

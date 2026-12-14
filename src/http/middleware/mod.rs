@@ -2,7 +2,7 @@ mod handle_inertia_requests;
 
 use laravel::auth::Auth;
 use laravel::http::middleware::Throttle;
-use laravel::http::{IntoResponse, Next, Redirect, Response, middleware};
+use laravel::http::{IntoResponse, Method, Next, Redirect, Response, middleware};
 use laravel::prelude::*;
 
 pub use handle_inertia_requests::HandleInertiaRequests;
@@ -52,6 +52,66 @@ pub async fn require_mfa(
     Ok(Redirect::to(destination).into_response())
 }
 
+/// Keep users on the acceptance page until they accept the current version of
+/// every legal document (SPEC-031 FR-003).
+#[middleware]
+pub async fn require_legal_acceptance(
+    auth: Auth<crate::models::User>,
+    session: Session,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    let path = request.path();
+    if is_public_path(path) || path.starts_with("/legal/accept") {
+        return Ok(next.run(request).await);
+    }
+
+    let Some(user) = auth.user().await? else {
+        return Ok(next.run(request).await);
+    };
+
+    let verified = session.get::<bool>(crate::http::handlers::mfa::MFA_VERIFIED_KEY) == Some(true);
+    if !verified || crate::actions::consents::pending_documents(&user).await?.is_empty() {
+        return Ok(next.run(request).await);
+    }
+
+    if request.method() == Method::GET {
+        session.put(crate::http::handlers::legal::LEGAL_INTENDED_KEY, path);
+    }
+
+    Ok(Redirect::to("/legal/accept").into_response())
+}
+
+/// Keep an account that asked for deletion on the privacy page until the
+/// request is withdrawn (SPEC-031).
+#[middleware]
+pub async fn require_active_account(
+    auth: Auth<crate::models::User>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    let path = request.path();
+    let allowed = is_public_path(path)
+        || path == "/profile/locale"
+        || path.starts_with("/mfa/")
+        || path.starts_with("/legal/")
+        || path.starts_with("/profile/privacy");
+    if allowed {
+        return Ok(next.run(request).await);
+    }
+
+    let pending = match auth.user().await? {
+        Some(user) => user.deletion_requested_at.is_some(),
+        None => false,
+    };
+
+    if pending {
+        return Ok(Redirect::to("/profile/privacy").into_response());
+    }
+
+    Ok(next.run(request).await)
+}
+
 /// Add an account-scoped limit to MFA guesses in addition to the route's IP limit.
 #[middleware]
 pub async fn throttle_mfa(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
@@ -72,6 +132,7 @@ fn is_public_path(path: &str) -> bool {
         path,
         "/" | "/features"
             | "/docs"
+            | "/cookie-consent"
             | "/login"
             | "/register"
             | "/logout"
@@ -84,6 +145,10 @@ fn is_public_path(path: &str) -> bool {
     ) || path.starts_with("/docs/")
         || path.starts_with("/verify-email/")
         || path.starts_with("/reset-password/")
+        || path.starts_with("/email/confirm/")
+        || path
+            .strip_prefix("/legal/")
+            .is_some_and(|document| crate::models::LegalDocument::from_key(document).is_some())
 }
 
 /// Baseline security headers (SPEC-025 slice). The framework already

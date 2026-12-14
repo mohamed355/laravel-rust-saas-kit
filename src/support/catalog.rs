@@ -126,6 +126,14 @@ pub fn catalog() -> Vec<Capability> {
             "PruneExpiredInvitations, daily schedule",
         ),
         cap(
+            "Data Protection",
+            "Validation / Session / Queue / Workflow / Console",
+            "Community",
+            "available",
+            "Recorded acceptance of the legal texts, a JSON data export, account erasure after a grace period, a consent registry with an optional cookie banner, retention jobs and operator commands for requests that arrive by e-mail. The technical means only: no LGPD/GDPR compliance is claimed, and the legal texts are templates that need review.",
+            "actions::consents, actions::data_export, actions::account_deletion, /profile/privacy, privacy:export, privacy:erase",
+        ),
+        cap(
             "Testing Toolkit",
             "Testing",
             "Community",

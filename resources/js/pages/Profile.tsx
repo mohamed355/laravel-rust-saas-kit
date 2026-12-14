@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, Link, router } from '@inertiajs/react';
 import AppLayout from '../layouts/AppLayout';
 
 import { locales, saveLocale, t, type Locale } from '../i18n';
@@ -132,6 +132,27 @@ export default function Profile({ name, email, locale = 'en-US' }: Props) {
                         </>
                     )}
                 </Form>
+
+                <h2 className="mt-12 font-medium text-white">{t(locale, 'privacy')}</h2>
+                <p className="mt-3 text-sm">
+                    <Link href="/profile/privacy" className="text-zinc-300 underline">
+                        {t(locale, 'privacyNote')}
+                    </Link>
+                </p>
+
+                <h2 className="mt-12 font-medium text-white">{t(locale, 'legalDocuments')}</h2>
+                <ul className="mt-3 space-y-1 text-sm">
+                    <li>
+                        <Link href="/legal/terms" className="text-zinc-300 underline">
+                            {t(locale, 'legalTerms')}
+                        </Link>
+                    </li>
+                    <li>
+                        <Link href="/legal/privacy" className="text-zinc-300 underline">
+                            {t(locale, 'legalPrivacy')}
+                        </Link>
+                    </li>
+                </ul>
             </div>
         </AppLayout>
     );

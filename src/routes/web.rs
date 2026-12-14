@@ -4,11 +4,14 @@ use laravel::auth::RedirectIfAuthenticated;
 use laravel::http::middleware::Throttle;
 
 use crate::http::handlers::mfa;
+use crate::http::handlers::{
+    account_deletion, auth, consents, cookie_consents, dashboard, data_exports, email_changes, health, legal,
+    passwords, privacy, profile, projects, showcase, verification, welcome,
+};
 #[cfg(feature = "pro")]
 use crate::http::handlers::{
     admin, ai, api_keys, billing, files, invitations, notifications, organizations, search, webhooks, workflows,
 };
-use crate::http::handlers::{auth, dashboard, health, passwords, profile, projects, showcase, verification, welcome};
 use crate::http::middleware::throttle_mfa;
 
 /// Routes.
@@ -36,6 +39,13 @@ pub fn routes(route: &mut Router) {
         .post("/register", auth::register)
         .middleware(Throttle::per_minute(5).bucket("auth-register"));
     route.post("/logout", auth::logout);
+    route.get("/legal/accept", legal::edit);
+    route.post("/legal/accept", legal::update);
+    route.get("/legal/{document}", legal::show);
+    route
+        .post("/cookie-consent", cookie_consents::store)
+        .middleware(Throttle::per_minute(10).bucket("cookie-consent"));
+    route.delete("/cookie-consent", cookie_consents::destroy);
     route.get("/verify-email", verification::notice);
     route
         .post("/verify-email", verification::resend)
@@ -56,6 +66,24 @@ pub fn routes(route: &mut Router) {
     route.post("/profile", profile::update);
     route.post("/profile/password", profile::update_password);
     route.post("/profile/locale", profile::web_update_locale);
+    route
+        .get("/email/confirm/{user}/{token}", email_changes::confirm)
+        .middleware(Throttle::per_minute(10).bucket("email-change-confirm"));
+    route.get("/profile/privacy", privacy::show);
+    route
+        .post("/profile/privacy/account", account_deletion::store)
+        .middleware(Throttle::per_minute(5).bucket("account-deletion"));
+    route.delete("/profile/privacy/account", account_deletion::destroy);
+    route.put("/profile/privacy/consents/{purpose}", consents::update);
+    route.delete("/profile/privacy/consents/{purpose}", consents::destroy);
+    route
+        .post("/profile/privacy/exports", data_exports::store)
+        .middleware(Throttle::per_minute(3).bucket("data-exports"));
+    route.get("/profile/privacy/exports/{data_export}", data_exports::show);
+    route.delete("/profile/privacy/exports/{data_export}", data_exports::destroy);
+    route
+        .post("/profile/privacy/email", email_changes::store)
+        .middleware(Throttle::per_minute(5).bucket("email-change"));
     route.get("/projects", projects::index);
     route.post("/projects", projects::store);
     route.delete("/projects/{project}", projects::destroy);

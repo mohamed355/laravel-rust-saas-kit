@@ -1,10 +1,11 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { detectLocale, locales, saveLocale, t, type Locale } from '../../i18n';
 
 export default function Login() {
     const [locale, setLocale] = useState<Locale>('en-US');
+    const { status } = usePage().props as unknown as { status?: string };
 
     useEffect(() => {
         setLocale(detectLocale());
@@ -39,6 +40,14 @@ export default function Login() {
                         {t(locale, 'createAccount')}
                     </Link>
                 </p>
+                {status && (
+                    <p
+                        role="status"
+                        className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+                    >
+                        {status}
+                    </p>
+                )}
                 <Form method="post" action="/login" className="mt-6 space-y-4">
                     {({ errors, processing }) => (
                         <>

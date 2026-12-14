@@ -1,6 +1,6 @@
 # Requirements Traceability
 
-Updated: 2026-12-05 (after PR `#24` security hardening and PR `#26` MIT migration & review hardening). Every functional/security requirement cluster maps to its spec, implementation, and proving tests.
+Updated: 2026-12-12 (after SPEC-031 data protection controls; before that PR `#24` security hardening and PR `#26` MIT migration & review hardening). Every functional/security requirement cluster maps to its spec, implementation, and proving tests.
 
 | Req cluster | Spec | Implementation | Proving Tests / Verification | State |
 |---|---|---|---|---|
@@ -35,3 +35,4 @@ Updated: 2026-12-05 (after PR `#24` security hardening and PR `#26` MIT migratio
 | Developer experience | SPEC-028 | `saas-kit` CLI (`setup`, `doctor`, `make:module`), `/docs/{slug}` | `saas-kit doctor`, `sh scripts/check-docs.sh` | VERIFIED |
 | Release readiness | SPEC-029 | `docs/release-checklist.md`, `CHANGELOG.md`, `PROJECT_STATUS.md` | Full dual-profile CI + Playwright E2E (pending external pentest & release sign-off in checklist) | IN_PROGRESS |
 | Google Cloud Run deployment | SPEC-030 | `infra/gcp/`, `deploy-google-cloud.yml`, `guia-google-cloud.md` | Live Cloud Run deploy + smoke checks | VERIFIED |
+| Data protection & privacy (technical controls) | SPEC-031 | `actions/consents.rs`, `actions/data_export.rs`, `actions/account_deletion.rs`, `workflows/delete_account.rs`, `handlers/legal.rs`, `handlers/consents.rs`, `handlers/cookie_consents.rs`, `console/privacy.rs` | `tests/legal_acceptance.rs`, `tests/privacy_center.rs`, `tests/account_erasure.rs`, `tests/consents.rs`, `tests/cookie_consent.rs`, `tests/privacy_data_map.rs`, `tests/privacy_retention.rs` | VERIFIED |

@@ -8,6 +8,7 @@ All build profiles (`--no-default-features` Minimal and default `pro` Full) are 
 - **M2 — Multi-Tenancy & Commercial Core:** Organizations, hashed expiring invitations, typed RBAC (`Role`/`Permission`), fail-closed session writes & API-key tenant binding, Stripe Checkout/Portal/Webhooks, entitlements & atomic metering, feature flags, admin console, 365-day audit trail.
 - **M3–M4 — Operational Platform:** Durable workflows (onboarding, trial, export, org deletion), queues & scheduled jobs, private file storage with SQL quota enforcement, signed DNS-pinned SSRF-safe webhooks, tenant-filtered search, realtime channels, optional Asaas Pix (Brazil), optional BYOK AI Gateway, OpenTelemetry, i18n (`en-US`, `pt-BR`, `es-ES`).
 - **M5–M6 — Security, Hardening & Cloud Delivery:** Full security CI (`Gitleaks`, `cargo-audit`, `cargo-deny`, `OSV-Scanner`, `Semgrep`, `Trivy`, `actionlint`, `zizmor`, CycloneDX SBOM, Cosign), transactional concurrency locks (`PR #26`), chaos & backup/restore drills, k6 benchmarks, 100% MIT open-source distribution, and Google Cloud Run deployment pipeline.
+- **M7 — Data Protection & Privacy (technical controls):** Recorded acceptance of versioned Terms and Privacy Policy, JSON data export, account erasure after a grace period, e-mail change with ownership proof, consent registry with an optional cookie banner, retention jobs and operator commands (`privacy:export`, `privacy:erase`), with a tested data map. Technical means only: no LGPD/GDPR compliance is claimed, and the legal texts are templates that need review.
 
 ## Planned Next
 
