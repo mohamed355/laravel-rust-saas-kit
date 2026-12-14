@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-12-13
 - **License:** 100% Open Source — OSI-approved **MIT License** ([ADR-014](docs/decisions/adr-014-mit-open-source-license.md), PR `#26`)
-- **Framework:** Laravel CLI `0.3.0`, `laravel-rust 0.1.4`, Rust `1.99+` (edition 2024, `mimalloc`, thin-LTO/stripped release), Node `24.x`, PostgreSQL `17`/`18`
+- **Framework:** Laravel CLI `0.3.0`, `laravel-rust 0.3.0`, Rust `1.99+` (edition 2024, `mimalloc`, thin-LTO/stripped release), Node `24.x`, PostgreSQL `17`/`18`
 - **Build profiles:** Full (`default = ["pro"]`) and Minimal (`--no-default-features`) — both 100% MIT and CI-verified on every PR/push.
 
 ## Shipped & Verified Milestones
@@ -39,4 +39,4 @@
 
 ## Risks
 
-- `laravel-rust` is currently `0.1.4` (pre-1.0); mitigated by Cargo lockfile pinning, dual-profile CI, and compile-time regression tests.
+- `laravel-rust` is currently `0.3.0` (pre-1.0); mitigated by Cargo lockfile pinning, dual-profile CI, and compile-time regression tests.

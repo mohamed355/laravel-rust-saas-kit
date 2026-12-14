@@ -630,7 +630,7 @@ const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
             ],
             [
                 'What if Laravel for Rust changes?',
-                'The kit pins laravel-rust 0.1.4 and documents its upgrade guides; customer code stays outside the core.',
+                'The kit validates each pinned Laravel for Rust release and documents its upgrade guides; customer code stays outside the core.',
             ],
         ],
         footer: 'Laravel Rust SaaS Kit — 100% Open Source under the MIT License. Independent project, not affiliated with the Laravel team.',
@@ -737,7 +737,7 @@ const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
             ],
             [
                 'E se o Laravel for Rust mudar?',
-                'O kit fixa laravel-rust 0.1.4 e documenta guias de atualização; o código do cliente permanece isolado fora do núcleo.',
+                'O kit valida cada versão fixada do Laravel for Rust e documenta guias de atualização; o código do cliente permanece isolado fora do núcleo.',
             ],
         ],
         footer: 'Laravel Rust SaaS Kit — 100% Open Source sob a Licença MIT. Projeto independente, sem afiliação com a equipe Laravel.',
@@ -845,7 +845,7 @@ const WELCOME_COPY: Record<Locale, WelcomeCopy> = {
             ],
             [
                 '¿Qué pasa si cambia Laravel for Rust?',
-                'El kit fija laravel-rust 0.1.4 y documenta guías de actualización; el código del cliente se mantiene fuera del núcleo.',
+                'El kit valida cada versión fijada de Laravel for Rust y documenta guías de actualización; el código del cliente se mantiene fuera del núcleo.',
             ],
         ],
         footer: 'Laravel Rust SaaS Kit — 100% Open Source bajo la Licencia MIT. Proyecto independiente, sin afiliación con el equipo de Laravel.',
