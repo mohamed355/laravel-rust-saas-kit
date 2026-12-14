@@ -1,8 +1,8 @@
 //! Migration: 01 01 000026 create data exports table. Forward-only; never edit after release.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("data_exports", |table| {
             table.id();
