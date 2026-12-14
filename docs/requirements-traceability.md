@@ -1,6 +1,6 @@
 # Requirements Traceability
 
-Updated: 2026-12-12 (after SPEC-031 data protection controls; before that PR `#24` security hardening and PR `#26` MIT migration & review hardening). Every functional/security requirement cluster maps to its spec, implementation, and proving tests.
+Updated: 2026-12-14 (after package composition in PR `#45`; before that on 2026-12-12, after SPEC-031 data protection controls; before that PR `#24` security hardening and PR `#26` MIT migration & review hardening). Every functional/security requirement cluster maps to its spec, implementation, and proving tests.
 
 | Req cluster | Spec | Implementation | Proving Tests / Verification | State |
 |---|---|---|---|---|
@@ -33,6 +33,7 @@ Updated: 2026-12-12 (after SPEC-031 data protection controls; before that PR `#2
 | Deployment & recovery | SPEC-026 | `Dockerfile` (Chainguard 65532), `deploy-google-cloud.yml`, backup/chaos drills | Cloud Run smoke tests, `docs/release-checklist.md` | VERIFIED |
 | Open-source MIT distribution | SPEC-027 | `LICENSE` (MIT, ADR-014), `scripts/check-licensing.sh`, `release.yml` | `sh scripts/check-licensing.sh`, `sh tests/release_tag.sh` | VERIFIED |
 | Developer experience | SPEC-028 | `saas-kit` CLI (`setup`, `doctor`, `make:module`), `/docs/{slug}` | `saas-kit doctor`, `sh scripts/check-docs.sh` | VERIFIED |
+| Package composition | SPEC-028 (FR-004, SEC-001) | `SaaSKitProvider`, `configure_auth` (`src/app.rs`), [ADR-016](decisions/adr-016-host-discovery.md) | `tests/fixtures/consumer/tests/composition.rs` (Rust CI job) | VERIFIED |
 | Release readiness | SPEC-029 | `docs/release-checklist.md`, `CHANGELOG.md`, `PROJECT_STATUS.md` | Full dual-profile CI + Playwright E2E (pending external pentest & release sign-off in checklist) | IN_PROGRESS |
 | Google Cloud Run deployment | SPEC-030 | `infra/gcp/`, `deploy-google-cloud.yml`, `guia-google-cloud.md` | Live Cloud Run deploy + smoke checks | VERIFIED |
 | Data protection & privacy (technical controls) | SPEC-031 | `actions/consents.rs`, `actions/data_export.rs`, `actions/account_deletion.rs`, `workflows/delete_account.rs`, `handlers/legal.rs`, `handlers/consents.rs`, `handlers/cookie_consents.rs`, `console/privacy.rs` | `tests/legal_acceptance.rs`, `tests/privacy_center.rs`, `tests/account_erasure.rs`, `tests/consents.rs`, `tests/cookie_consent.rs`, `tests/privacy_data_map.rs`, `tests/privacy_retention.rs` | VERIFIED |

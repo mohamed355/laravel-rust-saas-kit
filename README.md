@@ -70,7 +70,7 @@ cargo install laravel-rust-saas-kit   # installs `saas-kit` (and the app server 
 
 ## Architecture, Security & Performance Highlights
 
-Modular monolith with a single Rust codebase (`edition = "2024"`, `mimalloc` allocator, thin-LTO stripped release binary) and PostgreSQL database (30 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that atomically create an initial tenant and backfill ownership.
+Modular monolith with a single Rust codebase (`edition = "2024"`, `mimalloc` allocator, thin-LTO stripped release binary) and PostgreSQL database (31 forward-only migrations). Boundaries: SaaS Core / Minimal (`--no-default-features`) / Full (`pro`, default) / Customer modules / Example modules (`Projects`) / Framework adapters. Minimal builds upgrade seamlessly to Full via forward migrations that atomically create an initial tenant and backfill ownership.
 
 ### Security & Transactional Guarantees (CI-verified)
 - **Mandatory TOTP MFA**: encrypted TOTP secrets, atomic replay-resistant step counter, hashed one-time recovery codes with one-click copy UI, per-IP and per-account throttling, `session.regenerate()` after verification, `SESSION_ENCRYPT=true` in production, and `Cache-Control: no-store, private` on secret-bearing & authenticated web responses.
@@ -96,7 +96,14 @@ See [docs/architecture/framework-capability-matrix.md](docs/architecture/framewo
 
 ### Compose the kit in another application
 
-With the kit as a Cargo dependency, register its provider on the host's application builder. The host registers the session guard. Boot fails if the kit user guard is missing:
+The kit can be a Cargo dependency of another application. The published `0.3.0` crate predates the provider, so depend on a revision of `main` until the next release:
+
+```toml
+[dependencies]
+saas-kit = { package = "laravel-rust-saas-kit", git = "https://github.com/mzet97/laravel-rust-saas-kit" }
+```
+
+Register the kit's provider on the host's application builder, and its session guard from the host's `with_auth`, because only an application registers guards. The application fails to boot when the kit user guard is missing:
 
 ```rust
 use app::{SaaSKitProvider, configure_auth};
@@ -109,9 +116,9 @@ let builder = Application::configure()
     .with_auth(|auth, _| configure_auth(auth));
 ```
 
-The provider registers the kit's normal routes, migrations, Inertia middleware and MFA. Add host-specific routes and migrations through another provider. Keep the kit dependency's `app` library name for framework discovery and give the host library a distinct name. Reserve the kit route paths and migration names. Run the host's `migrate` command once per deployment. Use the usual `app::configure()` entry point for the standalone profile. The host must copy and build the Inertia root template and React pages. Cargo updates do not deliver UI fixes.
+The provider registers the kit's routes, migrations, expired-page handling, security headers, mandatory MFA, the legal acceptance and account status checks, and `TRUSTED_PROXIES` and `TRUSTED_HOSTS` when they are set. Add host routes and migrations through another provider, and reserve the kit's route paths and migration names. Run the host's `migrate` command once per deployment. The standalone profile keeps the `app::configure()` entry point, which adds the same provider. The host gives its own library a name other than `app` and copies the Inertia root template, `resources/js` and the frontend build setup, because Cargo delivers neither: a kit update changes server behavior, not the UI.
 
-**Discovery:** Only the crate named `app` is discovered automatically. In the host provider call `config.discover(env!("CARGO_CRATE_NAME"), env)` in `config` and `app.discover(env!("CARGO_CRATE_NAME"))` in `register` for services, listeners, commands and schedules. Register other host features such as flags explicitly. See the [example host](tests/fixtures/consumer/src/lib.rs) and [ADR-015](docs/decisions/adr-015-host-discovery.md).
+**Discovery:** Laravel for Rust registers configuration sections, services, listeners, commands, scheduled tasks, authentication pages, seeders and feature flags by crate name, and it registers the crate named `app` on its own. The kit keeps that library name, so a host inherits all of that from the kit without a call, including the demo accounts that `db:seed` creates outside production. The host opts its own crate in: call `config.discover(env!("CARGO_CRATE_NAME"), env)` in its provider's `config`, `app.discover(env!("CARGO_CRATE_NAME"))` in `register`, `auth.discover(env!("CARGO_CRATE_NAME"))` inside `with_auth` and `seeders.discover(env!("CARGO_CRATE_NAME"))` inside `with_seeders`. `#[flag]` functions need no call. See the [example host](tests/fixtures/consumer/src/lib.rs), its [tests](tests/fixtures/consumer/tests/composition.rs) and [ADR-016](docs/decisions/adr-016-host-discovery.md).
 
 **Proxies:** The package only configures trusted proxies when `TRUSTED_PROXIES` is set. Limit it to trusted addresses. The standalone entry point retains the Cloud Run default.
 

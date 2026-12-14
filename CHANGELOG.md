@@ -5,7 +5,7 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 ## [Unreleased]
 
 ### Added
-- Register kit routes, middleware and migrations with `SaaSKitProvider` and wire the host session guard with `configure_auth`. Package consumers opt into trusted proxies explicitly and supply their own UI assets.
+- Register the kit's routes, migrations and web middleware with `SaaSKitProvider`, and its session guard with `configure_auth`, so the kit can be a Cargo dependency of another application. The application keeps registering the guard and fails to boot without it, package consumers opt into trusted proxies explicitly, and they supply their own UI assets. The kit keeps the `app` library name, which Laravel for Rust discovers on its own, so a consuming application must use another library name (ADR-016).
 
 ### Changed
 - Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved, and PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations. Migration `000030` replaces the single-column `jobs.queue` index with `(queue, id)`, the index Laravel Rust 0.3.0 creates on fresh installs.

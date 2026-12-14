@@ -23,7 +23,7 @@ for s in $IMPLEMENTED; do
     done
 done
 
-for n in 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015; do
+for n in 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016; do
     ls docs/decisions/adr-$n-*.md >/dev/null 2>&1 || err "missing ADR-$n record"
 done
 
@@ -33,6 +33,6 @@ done
 [ -f "docs/requirements-traceability.md" ] || err "missing traceability"
 
 if [ "$FAIL" -eq 0 ]; then
-    echo "SDD structure audit: OK (31 specs, 4 templates, 15 ADRs, contracts, data model, privacy data map, traceability)"
+    echo "SDD structure audit: OK (31 specs, 4 templates, 16 ADRs, contracts, data model, privacy data map, traceability)"
 fi
 exit $FAIL

@@ -8,7 +8,7 @@ States: Implemented / Verified / Optional / Not applicable / Blocked by framewor
 |---|---|---|---|
 | Request forgery | `csrf.md`, `upgrade.md`, `errors.md` | Typed TokenMismatch handling for Inertia forms | Implemented |
 | PostgreSQL | `database.md`, `migrations.md`, `upgrade.md` | Native driver and module-level migration registration | Implemented |
-| Package composition | `packages.md`, `container.md` | Native provider registration and application-owned guards | Optional |
+| Package composition | `packages.md`, `container.md` | `SaaSKitProvider` and `configure_auth` for a consuming application (`tests/fixtures/consumer`) | Implemented |
 | Foundation / Container / Context / Configuration | `structure.md`, `container.md`, `context.md`, `configuration.md` | Core bootstrap (`src/app.rs`) | Verified (skeleton compiles) |
 | Routing / HTTP / Middleware / Requests / Responses / URL | `routing.md`, `handlers.md`, `middleware.md` | Core + all modules | Verified (skeleton) |
 | Validation | `validation.md` | All handlers (`Valid<T>`) | Implemented |

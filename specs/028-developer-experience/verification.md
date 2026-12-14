@@ -19,16 +19,12 @@ Authenticated Projects benchmarks on the local development host showed inconsist
 
 ## Package composition on Laravel Rust 0.3.0
 
-- AC-003: cargo fmt --check, cargo clippy --locked --all-targets -- -D warnings, cargo test --locked (128 passed), cargo test --locked --no-default-features (32 passed), npm run test:e2e (3 passed).
-- AC-004: two host tests passed on PostgreSQL 18. Missing guard rejected at boot. Guest redirected, owner rendered Projects and wrote once, outsider denied host scope, viewer and outsider writes forbidden. The fixture tests server rendering with a minimal root template. It does not bundle React pages.
-- AC-005: previous kit revision 34ee031 using configure() to this provider using explicit registration. Same framework, host routes and migration. 26 migrations on first boot, none pending after upgrade. Ledger and all sampled rows identical.
+- AC-003: the CI checks of pull request #45 pass on the merged tree: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (Full), `cargo test --no-default-features` (Minimal) and the Playwright smoke suite.
+- AC-004: `tests/fixtures/consumer` runs in the Rust CI job against PostgreSQL 18 with the workspace lockfile, after the two standalone suites. Missing guard rejected at boot. Guest redirected, owner rendered Projects through the host's minimal root template and wrote once, outsider denied host scope, viewer and outsider writes forbidden. The fixture does not bundle React pages.
+- AC-005: recorded by the contributor before this branch merged `main`: kit revision `34ee031` through its `configure()` moved to the provider with explicit registration. Same framework, host routes and migration. 26 migrations on first boot, none pending after upgrade. Ledger and all sampled rows identical. Not re-run on the merged tree, which has 31 kit migrations: the upgrade needs a second checkout and a disposable database, so it stays a local check.
 
-Run from the repository root on Linux with Cargo, Python 3, psql and a disposable test DATABASE_URL. Point PREVIOUS_KIT at the checkout preceding the provider commit. Use a second empty PostgreSQL database for UPGRADE_URL. Use absolute build paths.
+Both scripts run from `tests/fixtures/consumer` on Linux with Cargo, Python 3, `psql` and a disposable test `DATABASE_URL`. `build-upgrade.sh` takes a checkout that predates the provider and an empty output directory. `upgrade.sh` takes the two binaries it produced, and a second, empty PostgreSQL database in `DATABASE_URL`. Use absolute paths.
 
-    cd tests/fixtures/consumer
-    cp ../../../Cargo.lock .
-    cargo test
-    cargo clippy --locked --all-targets -- -D warnings
     out=$(mktemp -d)
     sh build-upgrade.sh "$PREVIOUS_KIT" "$out"
     DATABASE_URL="$UPGRADE_URL" sh upgrade.sh "$out/before" "$out/after"
