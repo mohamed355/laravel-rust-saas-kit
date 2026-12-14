@@ -88,3 +88,11 @@ async fn missing_guard_fails_at_boot() {
         .to_string();
     assert!(error.contains("configure_auth"), "{error}");
 }
+
+#[laravel::test(app = host)]
+async fn host_inherits_kit_registrations(app: Application) {
+    let privacy = app.config().section::<saas_kit::config::privacy::Privacy>();
+    assert_eq!(privacy.account_deletion_grace_days, 14);
+
+    app.command("inspire").await.assert_successful();
+}

@@ -62,6 +62,15 @@ jobs:
             - name: Test Community edition (no Pro features)
               run: cargo test --no-default-features
 
+            - name: Test the package consumer fixture
+              env:
+                  # The fixture is its own Cargo root; keep it in the workspace build directory.
+                  CARGO_BUILD_BUILD_DIR: ${{ github.workspace }}/target
+              run: |
+                  cp Cargo.lock tests/fixtures/consumer/Cargo.lock
+                  cargo test --manifest-path tests/fixtures/consumer/Cargo.toml
+                  cargo clippy --manifest-path tests/fixtures/consumer/Cargo.toml --all-targets -- -D warnings
+
             - name: Licensing consistency audit
               run: sh scripts/check-licensing.sh
 
