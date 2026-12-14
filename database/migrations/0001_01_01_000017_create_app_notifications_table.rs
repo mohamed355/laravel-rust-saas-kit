@@ -1,8 +1,8 @@
 //! Migration: 01 01 000017 create app notifications table. Forward-only; never edit after release.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("app_notifications", |table| {
             table.id();

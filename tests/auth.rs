@@ -297,3 +297,21 @@ async fn repeated_login_attempts_from_one_ip_are_throttled(app: Application) -> 
 async fn guests_are_redirected_from_the_dashboard(app: Application) {
     app.get("/dashboard").await.assert_redirect_to("/login");
 }
+
+#[laravel::test]
+async fn expired_forms_redirect_only_for_inertia(app: Application) {
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .header("referer", "/login")
+        .header("X-Inertia", "true")
+        .await
+        .assert_status(303)
+        .assert_redirect_to("/login")
+        .assert_session_has("status", "The page expired. Please try again.");
+
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .await
+        .assert_forbidden()
+        .assert_header("x-csrf-error", "token-mismatch");
+}

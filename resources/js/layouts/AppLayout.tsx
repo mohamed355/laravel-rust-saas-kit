@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import CommandPalette from '../components/CommandPalette';
 import CookieBanner from '../components/CookieBanner';
+import FlashMessage from '../components/FlashMessage';
 import { locales, normalizeLocale, saveLocale, t, type Locale, type MessageKey } from '../i18n';
 
 interface SharedProps {
@@ -209,6 +210,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         )}
                     </p>
                 )}
+                <FlashMessage />
                 {children}
             </div>
             {!deletionPending && <CommandPalette />}

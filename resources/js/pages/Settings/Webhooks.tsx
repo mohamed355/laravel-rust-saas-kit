@@ -1,5 +1,4 @@
-import { Form, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Form } from '@inertiajs/react';
 
 import AppLayout from '../../layouts/AppLayout';
 
@@ -15,21 +14,6 @@ interface Props {
 }
 
 export default function Webhooks({ endpoints, can_manage = true }: Props) {
-    const { status } = usePage().props as unknown as { status?: string };
-    const [copied, setCopied] = useState(false);
-
-    const secretMatch = status?.match(/whsec_[A-Za-z0-9]+/);
-    const copySecret = async () => {
-        if (!secretMatch) return;
-        try {
-            await navigator.clipboard.writeText(secretMatch[0]);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        } catch {
-            setCopied(false);
-        }
-    };
-
     return (
         <AppLayout>
             <div className="mx-auto max-w-3xl px-6 py-10">
@@ -38,24 +22,6 @@ export default function Webhooks({ endpoints, can_manage = true }: Props) {
                     HTTPS-only signed deliveries (HMAC-SHA256 over timestamp + payload). Internal and private addresses
                     are rejected.
                 </p>
-
-                {status && (
-                    <div
-                        role="status"
-                        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-800/60 bg-amber-950/60 p-3 text-sm text-amber-200"
-                    >
-                        <span className="break-all">{status}</span>
-                        {secretMatch && (
-                            <button
-                                type="button"
-                                onClick={copySecret}
-                                className="shrink-0 rounded-md border border-amber-700 bg-amber-900/60 px-2.5 py-1 text-xs font-medium text-amber-100 hover:bg-amber-800"
-                            >
-                                {copied ? 'Copied!' : 'Copy secret'}
-                            </button>
-                        )}
-                    </div>
-                )}
 
                 {can_manage ? (
                     <Form method="post" action="/settings/webhooks" className="mt-8 space-y-2">

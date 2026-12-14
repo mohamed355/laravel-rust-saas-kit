@@ -1,6 +1,6 @@
 # Data Model (ER) — as migrated
 
-Source of truth: `database/migrations/` (30 forward-only migrations, `000000`–`000029`). IDs are `i64` identity keys; timestamps are UTC `Timestamp`. Money is integer minor units (never stored as float). What each table holds about a person, and when it goes, is in [privacy-data-map.md](privacy-data-map.md).
+Source of truth: `database/migrations/` (31 forward-only migrations, `000000`–`000030`). IDs are `i64` identity keys; timestamps are UTC `Timestamp`. Money is integer minor units (never stored as float). What each table holds about a person, and when it goes, is in [privacy-data-map.md](privacy-data-map.md).
 
 ## Entities & Relationships
 
@@ -31,7 +31,7 @@ Source of truth: `database/migrations/` (30 forward-only migrations, `000000`–
 - **audit_logs** (`id`, `organization_id?` indexed, `user_id?` indexed, `action`, `resource_type`, `resource_id?`, timestamps) — append-only, 365-day scheduled pruning; kept when an account is erased (ADR-015).
 - **features** (framework table: `name`, `scope`, `value`, `UNIQUE(name, scope)`)
 
-Framework-owned: **sessions** (`user_id` without a foreign key, IP address, user agent), **cache/cache_locks**, **jobs/failed_jobs** (queue), and the five workflow tables created by `laravel::workflow::tables!()` (runs, steps, waits, resumes, inbox) — never hand-edited.
+Framework-owned: **sessions** (`user_id` without a foreign key, IP address, user agent), **cache/cache_locks**, **jobs/failed_jobs** (queue; `jobs` is indexed on `(queue, id)` since `000030`), and the five workflow tables created by `laravel::workflow::tables!()` (runs, steps, waits, resumes, inbox) — never hand-edited.
 
 ## Tenancy, Uniqueness & Concurrency Rules
 
