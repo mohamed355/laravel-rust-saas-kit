@@ -1,6 +1,9 @@
+import { Form, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import { detectLocale, locales, saveLocale, welcomeCopy, type Locale } from '../i18n';
+import CookieBanner from '../components/CookieBanner';
+import { useCookieConsent } from '../consent';
+import { detectLocale, locales, saveLocale, t, welcomeCopy, type Locale } from '../i18n';
 
 interface Props {
     laravelVersion: string;
@@ -26,6 +29,7 @@ impl OnboardUser {
 
 export default function Welcome({ laravelVersion, capability_total, capability_available, repo_url, demo_url }: Props) {
     const [locale, setLocale] = useState<Locale>('en-US');
+    const consent = useCookieConsent();
 
     useEffect(() => {
         const detected = detectLocale();
@@ -224,7 +228,29 @@ export default function Welcome({ laravelVersion, capability_total, capability_a
                 </section>
             </main>
 
-            <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">{copy.footer}</footer>
+            <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+                {copy.footer}
+                <p className="mt-2">
+                    <Link href="/legal/terms" className="hover:text-slate-300">
+                        {t(locale, 'legalTerms')}
+                    </Link>
+                    {' · '}
+                    <Link href="/legal/privacy" className="hover:text-slate-300">
+                        {t(locale, 'legalPrivacy')}
+                    </Link>
+                    {consent.enabled && (
+                        <>
+                            {' · '}
+                            <Form method="delete" action="/cookie-consent" className="inline">
+                                <button className="hover:text-slate-300 hover:underline">
+                                    {t(locale, 'cookiePreferences')}
+                                </button>
+                            </Form>
+                        </>
+                    )}
+                </p>
+            </footer>
+            <CookieBanner locale={locale} />
         </div>
     );
 }

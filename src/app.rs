@@ -5,7 +5,9 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::Redirect;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, require_mfa, security_headers};
+use crate::http::middleware::{
+    HandleInertiaRequests, require_active_account, require_legal_acceptance, require_mfa, security_headers,
+};
 use crate::models::User;
 use crate::routes;
 
@@ -59,7 +61,9 @@ impl ServiceProvider for SaaSKitProvider {
         middleware.web(|web| {
             web.append(inertia::middleware(HandleInertiaRequests))
                 .append(security_headers)
-                .append(require_mfa);
+                .append(require_mfa)
+                .append(require_legal_acceptance)
+                .append(require_active_account);
         });
     }
 

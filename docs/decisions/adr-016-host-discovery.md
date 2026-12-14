@@ -1,4 +1,4 @@
-# ADR-015: Keep automatic discovery in the kit
+# ADR-016: Keep automatic discovery in the kit
 
 **Status.** Proposed.
 

@@ -8,9 +8,40 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 - Register kit routes, middleware and migrations with `SaaSKitProvider` and wire the host session guard with `configure_auth`. Package consumers opt into trusted proxies explicitly and supply their own UI assets.
 
 ### Changed
-- Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved. PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations.
+- Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved, and PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations. Migration `000030` replaces the single-column `jobs.queue` index with `(queue, id)`, the index Laravel Rust 0.3.0 creates on fresh installs.
 - Expired Inertia forms redirect back with a status message. Other CSRF mismatches return 403 with the token-mismatch header. Fallback routes handle GET and HEAD. API errors use JSON for 404 and 405.
 - PostgreSQL now uses tokio-postgres and rustls. Verify TLS on each staging target and compare the default 75-second server idle timeout with the upstream proxy timeout before rollout.
+- Flashed status messages ("Profile updated.", "The page expired. Please try again.", a newly created API key or webhook secret) now show in a notice at the top of the app shell, with a copy button when the message carries a secret. Before, only the billing, API key, webhook and privacy pages rendered them, so every other page reloaded without a message.
+
+## [0.3.0] - 2026-12-13
+
+### Added
+- **Data protection & privacy (SPEC-031, technical controls for LGPD and GDPR; not a compliance certification):**
+  - Legal transparency: versioned Terms and Privacy Policy on `/legal/{document}`, acceptance recorded at registration, and a blocking re-acceptance page when a document changes (migration `000025`).
+  - Privacy Center on `/profile/privacy`: a JSON data export with daily pruning of expired files (migration `000026`), account deletion with a grace period, cancellation and account restriction in between (migration `000027`), and an e-mail change confirmed through a time-limited link (migration `000028`).
+  - Account erasure: sessions and credentials are revoked when the request is made. Organizations the user owns alone are deleted, resources the user created inside a surviving organization move to its owner, and an organization shared with members blocks the request until ownership is transferred.
+  - Transactional e-mails and status notices for the export, the deletion request and the e-mail change in `en-US`, `pt-BR` and `es-ES`.
+  - Consent registry: every grant and withdrawal appends a decision with its purpose, source, privacy policy version and evidence, and a signed-in user changes each purpose from the privacy page (migration `000029`).
+  - The data export holds the user's own rows, and the rows of an organization only while the user is a member of it.
+  - Cookie consent, off by default (`COOKIE_CONSENT_ENABLED`): a banner stores the visitor's categories in an encrypted cookie for six months, and `<ConsentScript>` loads a third-party script only after consent.
+  - Operator commands `privacy:export` and `privacy:erase` serve a data-subject request that arrives by e-mail: they find the user by address, refuse what the privacy page refuses, ask for a confirmation before erasing, and write an audit entry.
+  - Data map in `docs/architecture/privacy-data-map.md`: every table's data, purpose, suggested legal basis, retention and fate at export and erasure. `tests/privacy_data_map.rs` fails when a table that names a user is not classified. ADR-015 records why the audit trail outlives an erased account.
+  - A `Privacy & Data Protection` topic in the documentation and a `Data Protection` entry in the capability catalog (32 capabilities).
+
+### Changed
+- `mail`, `workflows` and `support::i18n` are part of the Community build (`--no-default-features`), because account erasure needs them.
+- The app shell hides its navigation while a deletion request is pending, and the login page shows status notices.
+- The data export carries the consent history, and account erasure removes it.
+- Failed jobs are flushed daily after `FAILED_JOBS_RETENTION_DAYS`, and a visitor's consent decisions are deleted after `CONSENT_RECORD_RETENTION_DAYS` (365).
+- The invitation job carries the invitation's id instead of the invitee's e-mail address and reads it when the job runs, so a failed job kept for inspection does not hold the address. It skips an invitation that was accepted, withdrawn or expired meanwhile.
+- The data export carries the rollout flags in effect for the user, and account erasure forgets the flags stored for them.
+- Dependencies and GitHub Actions kept current by Dependabot: `@inertiajs/react` and `@inertiajs/vite` 3.11.0, `vite-plus` 1.9.0 (with the Vite alias on 8.4.0), the Chainguard runtime image digest, and the `setup-node`, `rust-toolchain` and `setup-uv` actions.
+
+### Fixed
+- Deleting an organization, or erasing an account that owns one alone, now deletes the stored files with their blobs. Only the rows went before, and the blobs stayed on the disk.
+- A debug build needs a little more stack for a request than the 2 MiB that threads get by default (about 100 KB for each middleware layer, about 900 KB more to start a workflow), which stopped `tests/auth.rs` on CI. `.cargo/config.toml` now sets `RUST_MIN_STACK` to 8 MiB for `cargo test` and `cargo run`, so the development server and the queue worker of `npm run dev` get the same room. A `RUST_MIN_STACK` you export yourself still wins.
+- The language selector on the landing page translated two strings only. The landing page, the auth pages, the profile, the dashboard, the projects and organizations pages and the app shell are now localized in `en-US`, `pt-BR` and `es-ES`, and a signed-in user's choice is saved through `POST /profile/locale`.
+- The release workflow builds the Windows `saas-kit` binary, uploads every CLI archive, and falls back to `CARGO_REGISTRY_TOKEN` when crates.io Trusted Publishing is not configured.
 
 ### Security
 - Require `serde_json 1.0.157` (fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659) and refresh four yanked lockfile entries (`ecdsa 0.17.1`; `serde`, `serde_core` and `serde_derive` 1.0.230`).

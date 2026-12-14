@@ -1,4 +1,4 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 
 import AppLayout from '../../layouts/AppLayout';
 
@@ -28,8 +28,6 @@ export default function Index({
     api_usage,
     ai_usage,
 }: Props) {
-    const { status: flashStatus } = usePage().props as unknown as { status?: string };
-
     return (
         <AppLayout>
             <div className="mx-auto max-w-3xl px-6 py-10">
@@ -38,15 +36,6 @@ export default function Index({
                     Current plan: <strong className="text-zinc-100">{plan_slug}</strong> · Status: {subscription_status}{' '}
                     · Provider: {provider}
                 </p>
-
-                {flashStatus && (
-                    <p
-                        role="status"
-                        className="mt-4 rounded-lg border border-emerald-800/60 bg-emerald-950/60 p-3 text-sm text-emerald-200"
-                    >
-                        {flashStatus}
-                    </p>
-                )}
 
                 <dl className="mt-6 grid grid-cols-2 gap-4">
                     <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">

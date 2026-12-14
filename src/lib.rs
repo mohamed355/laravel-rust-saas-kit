@@ -22,8 +22,7 @@ pub mod http;
 pub mod jobs;
 /// Event listeners.
 pub mod listeners;
-/// Mailables (full build).
-#[cfg(feature = "pro")]
+/// Mailables.
 pub mod mail;
 /// Typed Eloquent-style models.
 pub mod models;
@@ -36,8 +35,7 @@ pub mod seeders;
 pub mod support;
 /// Test helpers.
 pub mod testing;
-/// Durable workflows (full build).
-#[cfg(feature = "pro")]
+/// Durable workflows.
 pub mod workflows;
 
 pub use app::{SaaSKitProvider, configure, configure_auth, create};

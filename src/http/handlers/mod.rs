@@ -1,3 +1,5 @@
+/// Account deletion.
+pub mod account_deletion;
 #[cfg(feature = "pro")]
 /// Admin.
 pub mod admin;
@@ -12,8 +14,16 @@ pub mod auth;
 #[cfg(feature = "pro")]
 /// Billing.
 pub mod billing;
+/// Consents.
+pub mod consents;
+/// Cookie consents.
+pub mod cookie_consents;
 /// Dashboard.
 pub mod dashboard;
+/// Data exports.
+pub mod data_exports;
+/// E-mail changes.
+pub mod email_changes;
 #[cfg(feature = "pro")]
 /// Files.
 pub mod files;
@@ -22,6 +32,8 @@ pub mod health;
 #[cfg(feature = "pro")]
 /// Invitations.
 pub mod invitations;
+/// Legal.
+pub mod legal;
 #[cfg(feature = "pro")]
 /// Members.
 pub mod members;
@@ -35,6 +47,8 @@ pub mod notifications;
 pub mod organizations;
 /// Passwords.
 pub mod passwords;
+/// Privacy.
+pub mod privacy;
 /// Profile.
 pub mod profile;
 /// Projects.

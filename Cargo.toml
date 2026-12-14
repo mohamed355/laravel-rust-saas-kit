@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-saas-kit"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Open-source (MIT) SaaS starter kit on Laravel for Rust: auth, mandatory MFA, organizations and typed RBAC, Stripe/Asaas billing, durable workflows, usage metering, files, webhooks, AI gateway and platform admin."

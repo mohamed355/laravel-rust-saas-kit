@@ -153,6 +153,8 @@ jobs:
               run: |
                   cargo run --bin laravel-rust-saas-kit -- key:generate
                   cargo run --bin laravel-rust-saas-kit -- -n migrate
+                  # Queued jobs and workflows only advance on a worker.
+                  cargo run --bin laravel-rust-saas-kit -- queue:work --sleep=1 &
                   cargo run --bin laravel-rust-saas-kit &
                   sleep 5
                   curl -sf http://127.0.0.1:8000/health/live

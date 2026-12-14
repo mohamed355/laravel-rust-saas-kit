@@ -86,6 +86,7 @@ async fn export_produces_a_private_tenant_file(app: Application) -> laravel::Res
 
 #[laravel::test]
 async fn deletion_waits_the_grace_period_then_deletes(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
     let owner = User::factory().create().await?;
     let organization = create!(Organization {
         name: "Doomed Co",
@@ -94,6 +95,15 @@ async fn deletion_waits_the_grace_period_then_deletes(app: Application) -> larav
         deletion_requested_at: Some(laravel::now().timestamp()),
     })
     .await?;
+    create!(StoredFile {
+        organization: &organization,
+        user: &owner,
+        name: "doomed.txt",
+        storage_key: "tenants/doomed/doomed.txt",
+        size_bytes: 6,
+    })
+    .await?;
+    storage::put("tenants/doomed/doomed.txt", "doomed").await?;
 
     let run = app
         .workflow(DeleteOrganization {
@@ -102,12 +112,15 @@ async fn deletion_waits_the_grace_period_then_deletes(app: Application) -> larav
         .await;
     run.assert_sleeping();
     assert!(Organization::find(organization.id).await?.is_some());
+    disk.assert_exists("tenants/doomed/doomed.txt").await;
 
     app.travel(7.days());
     run.advance().await;
     run.assert_completed();
 
     assert!(Organization::find(organization.id).await?.is_none());
+    // The stored files go with the organization, the blobs included.
+    disk.assert_missing("tenants/doomed/doomed.txt").await;
 
     Ok(())
 }
