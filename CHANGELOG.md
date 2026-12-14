@@ -8,6 +8,7 @@ All notable changes are documented here (Keep a Changelog format). Versions foll
 - Upgrade Laravel Rust to 0.3.0. Migration names and schema operations are preserved, and PostgreSQL records migrations by filename, so the transaction signature changes do not replay applied migrations. Migration `000030` replaces the single-column `jobs.queue` index with `(queue, id)`, the index Laravel Rust 0.3.0 creates on fresh installs.
 - Expired Inertia forms redirect back with a status message. Other CSRF mismatches return 403 with the token-mismatch header. Fallback routes handle GET and HEAD. API errors use JSON for 404 and 405.
 - PostgreSQL now uses tokio-postgres and rustls. Verify TLS on each staging target and compare the default 75-second server idle timeout with the upstream proxy timeout before rollout.
+- Flashed status messages ("Profile updated.", "The page expired. Please try again.", a newly created API key or webhook secret) now show in a notice at the top of the app shell, with a copy button when the message carries a secret. Before, only the billing, API key, webhook and privacy pages rendered them, so every other page reloaded without a message.
 
 ## [0.3.0] - 2026-12-13
 

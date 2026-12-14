@@ -1,4 +1,4 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '../../layouts/AppLayout';
@@ -41,7 +41,6 @@ export default function Index({
     export: dataExport,
     locale = 'en-US',
 }: Props) {
-    const { status } = usePage().props as unknown as { status?: string };
     const [timeZone, setTimeZone] = useState('UTC');
 
     useEffect(() => {
@@ -58,15 +57,6 @@ export default function Index({
             <div className="mx-auto max-w-xl px-6 py-10">
                 <h1 className="text-2xl font-semibold tracking-tight text-white">{t(locale, 'privacy')}</h1>
                 <p className="text-sm text-zinc-400">{t(locale, 'privacyNote')}</p>
-
-                {status && (
-                    <p
-                        role="status"
-                        className="mt-6 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-200"
-                    >
-                        {status}
-                    </p>
-                )}
 
                 {deadline && (
                     <section role="alert" className="mt-8 rounded-lg border border-amber-700 bg-amber-950/50 px-4 py-4">
