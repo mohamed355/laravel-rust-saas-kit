@@ -170,12 +170,19 @@ impl ConfiguredProvider {
 /// Resolves the provider for one organization: its BYOK configuration
 /// wins over environment defaults. Encrypted keys are decrypted with
 /// the application key and never leave this function unencrypted.
-pub async fn provider_for_organization(organization_id: i64, app_env: &str) -> Result<ConfiguredProvider, String> {
-    let config = crate::models::AiProviderConfig::first_where(
-        crate::models::AiProviderConfig::organization_id.eq(organization_id),
-    )
-    .await
-    .map_err(|error| error.to_string())?;
+pub async fn provider_for_organization(
+    tenant: &crate::support::tenancy::TenantContext,
+    app_env: &str,
+) -> Result<ConfiguredProvider, String> {
+    let config = tenant
+        .transaction(async |_| {
+            crate::models::AiProviderConfig::first_where(
+                crate::models::AiProviderConfig::organization_id.eq(tenant.organization.id),
+            )
+            .await
+        })
+        .await
+        .map_err(|_| "AI provider configuration could not be loaded".to_string())?;
 
     let Some(config) = config else {
         return configured_provider(app_env);

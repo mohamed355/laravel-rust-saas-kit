@@ -6,7 +6,7 @@
 //! membership was revoked), and API handlers honor the `organization_id`
 //! bound to the presenting `ApiKey`.
 
-use laravel::prelude::*;
+use laravel::{db, prelude::*};
 use sha2::{Digest, Sha256};
 
 use crate::http::handlers::organizations::ACTIVE_ORGANIZATION_KEY;
@@ -23,6 +23,45 @@ pub struct TenantContext {
 }
 
 impl TenantContext {
+    /// Runs an authorized operation on the default PostgreSQL writer.
+    ///
+    /// Resolve this context from membership and check the operation's permission before calling
+    /// this method. Perform all protected I/O on this transaction's connection. Await that work
+    /// before returning. Nested calls can reuse the same tenant, and restore the parent context.
+    pub async fn transaction<T>(
+        &self,
+        work: impl AsyncFnOnce(&mut db::Transaction<'_>) -> laravel::Result<T>,
+    ) -> laravel::Result<T> {
+        let organization = self.organization.id;
+        if organization <= 0 || self.typed_role().is_none() {
+            laravel::abort!(403);
+        }
+
+        let tenant = organization.to_string();
+        db::transaction(async |tx| {
+            let nested = tx.level() > 1;
+            let previous: Option<String> =
+                db::query!(tx, "SELECT coalesce(current_setting('saas.tenant_id', true), '')")
+                    .scalar()
+                    .await?;
+            let previous = previous.unwrap_or_default();
+            if !previous.is_empty() && (!nested || previous != tenant) {
+                laravel::abort!(403, "Conflicting tenant transaction.");
+            }
+
+            if previous != tenant {
+                set_transaction_tenant(tx, &tenant).await?;
+            }
+            let result = work(tx).await?;
+            // Releasing a savepoint can retain SET LOCAL values in the surrounding transaction.
+            if previous != tenant {
+                set_transaction_tenant(tx, &previous).await?;
+            }
+            Ok(result)
+        })
+        .await
+    }
+
     /// Resolves tenant context for a specific organization when membership exists.
     pub async fn for_user(user: &User, organization_id: i64) -> laravel::Result<Option<Self>> {
         let membership = OrganizationMembership::first_where(
@@ -51,8 +90,11 @@ impl TenantContext {
         )
         .await?;
 
+        let Some(membership) = membership else {
+            laravel::abort!(403, "You no longer belong to the organization.");
+        };
         Ok(Self {
-            role: membership.map(|m| m.role).unwrap_or_else(|| "owner".to_string()),
+            role: membership.role,
             organization,
         })
     }
@@ -158,4 +200,11 @@ impl TenantContext {
     pub fn can(&self, permission: &str) -> bool {
         Permission::parse(permission).is_some_and(|perm| self.can_permission(perm))
     }
+}
+
+async fn set_transaction_tenant(tx: &mut db::Transaction<'_>, tenant: &str) -> laravel::Result<()> {
+    db::query!(tx, "SELECT set_config('saas.tenant_id', {tenant}::text, true)")
+        .scalar::<String>()
+        .await?;
+    Ok(())
 }

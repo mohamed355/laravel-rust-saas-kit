@@ -9,3 +9,5 @@
 **Alternatives.** Trusting a client-sent tenant header/id (prohibited); global mutable tenant state (rejected: concurrency hazards); ORM-level automatic scoping without explicit context (rejected for now: hidden behavior, harder to audit).
 
 **Consequences.** Slightly more verbose handlers in exchange for auditable isolation; cross-tenant tests exercise API, lists and member routes today, expanding per feature (SPEC-025).
+
+**PostgreSQL application.** SPEC-004 adds a transaction-local organization setting to the verified slice. Resolve membership and permission first. Use the existing native transaction and role boundaries. See [current scope and recovery](../../specs/004-multi-tenancy/tenant-foundation.md).
